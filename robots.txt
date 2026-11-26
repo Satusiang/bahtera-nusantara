@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /admin/
 
-Sitemap: https://bahtera-nusantara.karangbahagia.workers.dev/sitemap.xml
+Sitemap: https://bahteranusantara.web.id/sitemap.xml

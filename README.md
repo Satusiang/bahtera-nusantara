@@ -48,8 +48,8 @@ Cloudflare (Workers & Pages) terhubung ke branch `main`; setiap push ter-deploy 
 ## Lupa password admin
 Halaman `/admin/` punya tautan **Lupa password?**. Agar tautan di email mengarah ke website (bukan `localhost`):
 1. Supabase → **Authentication → URL Configuration**
-2. **Site URL**: alamat website, mis. `https://bahtera-nusantara.karangbahagia.workers.dev`
-3. **Redirect URLs** → Add URL: `https://bahtera-nusantara.karangbahagia.workers.dev/admin/`
+2. **Site URL**: alamat website, mis. `https://bahteranusantara.web.id`
+3. **Redirect URLs** → Add URL: `https://bahteranusantara.web.id/admin/`
 
 Catatan email bawaan Supabase: hanya terkirim ke email anggota tim organisasi Supabase dan dibatasi ±2 email/jam.
 Untuk admin lain, undang emailnya di **Organization → Team**, atau pasang SMTP sendiri (Authentication → Emails → SMTP Settings).
