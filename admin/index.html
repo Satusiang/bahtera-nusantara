@@ -275,12 +275,37 @@
       </form>
       <div class="grid-admin">
         <form id="f-dokumen" class="panel form">
-          <h2>Unggah dokumen</h2>
-          <label>Judul<input id="d-judul" required maxlength="160" placeholder="mis. Laporan Pertanggungjawaban 2025"></label>
-          <label>Keterangan<input id="d-ket" maxlength="160"></label>
+          <h2 id="dokumen-title">Unggah dokumen</h2>
+          <p class="err" id="d-err"></p>
+          <input type="hidden" id="d-id">
+          <label>Kelompok
+            <select id="d-kategori">
+              <option value="legalitas">Legalitas &amp; administrasi (AD/ART, SK, NPWP, NIB, …)</option>
+              <option value="keuangan">Laporan keuangan</option>
+              <option value="lainnya">Dokumen lainnya</option>
+            </select>
+          </label>
+          <div class="row wrap-row">
+            <label class="grow">Jenis dokumen<input id="d-jenis" list="dl-jenis-dok" maxlength="60" placeholder="mis. AD/ART"></label>
+            <label class="grow">Tanggal terbit<input type="date" id="d-tanggal"></label>
+          </div>
+          <datalist id="dl-jenis-dok">
+            <option value="AD/ART"></option><option value="SK Pengurus"></option><option value="SK Kepala Desa"></option>
+            <option value="Peraturan Desa"></option><option value="Sertifikat Badan Hukum"></option><option value="NPWP"></option>
+            <option value="NIB"></option><option value="Berita Acara Musyawarah Desa"></option>
+            <option value="Laporan Pertanggungjawaban"></option><option value="Laporan Keuangan"></option>
+          </datalist>
+          <label>Judul<input id="d-judul" required maxlength="160" placeholder="mis. Anggaran Dasar dan Anggaran Rumah Tangga"></label>
+          <label>Nomor dokumen (opsional)<input id="d-nomor" maxlength="120" placeholder="mis. AHU-0015136.AH.01.33.Tahun 2025"></label>
+          <label>Keterangan (opsional)<input id="d-ket" maxlength="200"></label>
           <label>Urutan tampil<input type="number" id="d-urutan" value="10" min="0"></label>
-          <label>File (PDF, maks 10 MB)<input type="file" id="d-file" accept=".pdf,application/pdf" required></label>
-          <button class="btn" type="submit">Unggah</button>
+          <label>File (PDF atau foto/scan, maks 10 MB)<input type="file" id="d-file" accept=".pdf,application/pdf,image/*"></label>
+          <p class="muted" id="d-file-info" hidden></p>
+          <p class="muted">Sebelum mengunggah, tutup/sensor data pribadi yang tidak perlu dipublikasikan, seperti NIK, nomor KK, atau alamat rumah pengurus.</p>
+          <div class="row">
+            <button class="btn" type="submit">Simpan dokumen</button>
+            <button class="btn alt" type="button" id="d-reset">Batal / Baru</button>
+          </div>
         </form>
         <div class="panel">
           <h2>Dokumen publik</h2>

@@ -86,3 +86,5 @@ code{background:var(--bg);padding:1px 6px;border-radius:6px;font-size:.9em}
   .wadah-edit .tbl-edit td.hapus::before{content:none}
   .wadah-edit .tbl-edit input[type=text]{min-width:0}
 }
+@media (max-width:600px){.item .acts{flex-shrink:1;flex-wrap:wrap}}
+.list > *{min-width:0}  /* judul panjang (dipotong "…") tidak melebarkan daftar di HP */

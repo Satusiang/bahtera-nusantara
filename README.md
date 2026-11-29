@@ -30,6 +30,11 @@ Selama Supabase belum diisi di `js/config.js`, website menampilkan isi bawaan di
 
 **Setiap kali `schema.sql` diperbarui** (misalnya fitur baru), jalankan ulang seluruh isinya di SQL Editor. File ini aman dijalankan berulang dan tidak menghapus data yang sudah ada.
 
+## Transparansi: legalitas & dokumen
+Halaman Transparansi berisi tiga bagian: **Legalitas & administrasi** (identitas badan usaha + kartu AD/ART, SK, NPWP, NIB, dll.), **Ringkasan keuangan**, dan **Laporan & dokumen**.
+Dokumen diunggah di admin, tab **Transparansi**: pilih *Kelompok* (Legalitas & administrasi / Laporan keuangan / Dokumen lainnya), isi jenis, nomor, dan tanggal terbit. File boleh PDF atau foto/scan (maks 10 MB).
+Kolom ini memakai `dokumen.kategori`, `jenis`, `nomor`, `tanggal_terbit`: **jalankan ulang `supabase/schema.sql`** sebelum dipakai.
+
 ## Lokasi usaha (kolam, kandang, petak)
 Setiap unit usaha bisa punya beberapa **lokasi**, dan setiap lokasi berisi daftar **wadah** (kolam/kandang/petak) dengan jenis, ukuran, metode budidaya, dan komoditas.
 Halaman Unit Usaha menampilkan kartu tiap unit; klik kartu untuk membuka halaman unit (`unit.html?u=perikanan`) yang berisi lokasi sebagai kartu yang bisa dibuka. Jumlah kolam dan estimasi panen dihitung otomatis.

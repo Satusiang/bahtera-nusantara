@@ -528,46 +528,99 @@ $('#f-pengurus').addEventListener('submit', e => {
 });
 
 // ================= DOKUMEN =================
+const KELOMPOK_DOK = { legalitas: 'Legalitas & administrasi', keuangan: 'Laporan keuangan', lainnya: 'Dokumen lainnya' };
 let dokumenCache = [];
+let dokumenPunyaKelompok = true;
+
+function resetDokumen() {
+  $('#f-dokumen').reset();
+  $('#d-id').value = '';
+  $('#d-file-info').hidden = true;
+  $('#dokumen-title').textContent = 'Unggah dokumen';
+}
+
 async function muatDokumen() {
   dokumenCache = check(await sb.from('dokumen').select('*').order('urutan').order('dibuat', { ascending: false }));
-  $('#l-dokumen').innerHTML = dokumenCache.length ? dokumenCache.map(d => `
-    <div class="item">
-      <div class="meta"><b>${esc(d.judul)}</b><small>${esc(d.keterangan)} · urutan ${d.urutan}</small></div>
+  const uji = await sb.from('dokumen').select('kategori').limit(1);
+  dokumenPunyaKelompok = !uji.error;
+  $('#d-err').textContent = dokumenPunyaKelompok ? '' :
+    'Kolom kelompok/jenis dokumen belum ada di database. Jalankan ulang seluruh isi supabase/schema.sql di Supabase (SQL Editor), lalu muat ulang halaman ini. Sementara itu dokumen tetap bisa diunggah tanpa kelompok.';
+  const kelompok = d => d.kategori || 'keuangan';
+  $('#l-dokumen').innerHTML = dokumenCache.length ? Object.entries(KELOMPOK_DOK).map(([k, nama]) => {
+    const isi = dokumenCache.filter(d => kelompok(d) === k);
+    if (!isi.length) return '';
+    return `<div class="grup-unit">${esc(nama)}</div>` + isi.map(d => {
+      const info = [d.jenis, d.nomor, d.tanggal_terbit ? tanggalID(d.tanggal_terbit) : '', `urutan ${d.urutan}`].filter(Boolean).join(' · ');
+      return `<div class="item">
+      <div class="meta"><b>${esc(d.judul)}</b><small>${esc(info)}</small></div>
       <div class="acts">
         <a class="btn alt small" href="${esc(safeUrl(d.file_url))}" target="_blank" rel="noopener">Lihat</a>
+        <button class="btn alt small" data-edit="${d.id}">Edit</button>
         <button class="btn danger small" data-del="${d.id}">Hapus</button>
       </div>
-    </div>`).join('') : '<p class="empty">Belum ada dokumen.</p>';
+    </div>`;
+    }).join('');
+  }).join('') : '<p class="empty">Belum ada dokumen.</p>';
 }
+
 $('#l-dokumen').addEventListener('click', async e => {
-  const d = dokumenCache.find(x => x.id === e.target.dataset.del);
-  if (!d || !confirm(`Hapus dokumen "${d.judul}"?`)) return;
-  await busy(e.target, async () => {
-    check(await sb.from('dokumen').delete().eq('id', d.id));
-    await hapusFile(d.file_url);
-    toast('Dokumen dihapus');
-    await muatDokumen();
-  });
+  const id = e.target.dataset.edit || e.target.dataset.del;
+  const d = dokumenCache.find(x => x.id === id);
+  if (!d) return;
+  if (e.target.dataset.edit) {
+    $('#d-id').value = d.id;
+    $('#d-kategori').value = d.kategori || 'keuangan';
+    $('#d-jenis').value = d.jenis || '';
+    $('#d-tanggal').value = d.tanggal_terbit || '';
+    $('#d-judul').value = d.judul;
+    $('#d-nomor').value = d.nomor || '';
+    $('#d-ket').value = d.keterangan || '';
+    $('#d-urutan').value = d.urutan;
+    $('#d-file').value = '';
+    $('#d-file-info').textContent = 'File saat ini tetap dipakai. Pilih file baru hanya bila ingin menggantinya.';
+    $('#d-file-info').hidden = false;
+    $('#dokumen-title').textContent = 'Edit dokumen';
+    $('#f-dokumen').scrollIntoView({ behavior: 'smooth' });
+  } else if (confirm(`Hapus dokumen "${d.judul}"?`)) {
+    await busy(e.target, async () => {
+      check(await sb.from('dokumen').delete().eq('id', d.id));
+      await hapusFile(d.file_url);
+      toast('Dokumen dihapus');
+      if ($('#d-id').value === d.id) resetDokumen();
+      await muatDokumen();
+    });
+  }
 });
+$('#d-reset').addEventListener('click', resetDokumen);
+
 $('#f-dokumen').addEventListener('submit', e => {
   e.preventDefault();
   busy(e.submitter || $('#f-dokumen button[type=submit]'), async () => {
+    const id = $('#d-id').value;
+    const lama = dokumenCache.find(x => x.id === id);
     const [f] = await berkas($('#d-file'));
-    if (f.size > 10 * 1024 * 1024) throw new Error('Ukuran file lebih dari 10 MB');
-    const url = await unggah(f, 'dokumen', { image: false });
-    check(await sb.from('dokumen').insert({
+    if (!id && !f) throw new Error('Pilih file dokumen (PDF atau foto/scan).');
+    if (f && f.size > MAKS_MB * 1024 * 1024) throw new Error(`Ukuran file lebih dari ${MAKS_MB} MB.`);
+    const row = {
       judul: $('#d-judul').value.trim(),
       keterangan: $('#d-ket').value.trim(),
       urutan: parseInt($('#d-urutan').value, 10) || 0,
-      file_url: url,
-    }));
-    $('#f-dokumen').reset();
-    toast('Dokumen diunggah');
+    };
+    if (dokumenPunyaKelompok) {
+      row.kategori = $('#d-kategori').value;
+      row.jenis = $('#d-jenis').value.trim();
+      row.nomor = $('#d-nomor').value.trim();
+      row.tanggal_terbit = $('#d-tanggal').value || null;
+    }
+    if (f) row.file_url = await unggah(f, 'dokumen', { image: false });
+    if (id) check(await sb.from('dokumen').update(row).eq('id', id));
+    else check(await sb.from('dokumen').insert(row));
+    if (f && lama?.file_url) await hapusFile(lama.file_url);
+    toast(id ? 'Dokumen diperbarui' : 'Dokumen diunggah');
+    resetDokumen();
     await muatDokumen();
   });
 });
-
 
 // ================= UNIT USAHA =================
 let unitCache = [];

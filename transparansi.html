@@ -48,11 +48,39 @@
   <div class="wrap">
     <p class="crumb"><a href="index.html">Beranda</a> / Transparansi</p>
     <h1>Transparansi</h1>
-    <p class="lead">Laporan keuangan dan dokumen publik, agar warga dapat ikut mengawasi pengelolaan BUM Desa.</p>
+    <p class="lead">Legalitas, laporan keuangan, dan dokumen publik, agar warga dapat ikut mengawasi pengelolaan BUM Desa.</p>
+    <nav class="lompat" aria-label="Bagian halaman">
+      <a href="#legalitas">Legalitas &amp; administrasi</a>
+      <a href="#keuangan">Ringkasan keuangan</a>
+      <a href="#dokumen">Laporan &amp; dokumen</a>
+    </nav>
   </div>
 </section>
 
-<section>
+<section id="legalitas">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>Legalitas &amp; administrasi</h2>
+      <p>Dasar hukum dan dokumen resmi BUM Desa: anggaran dasar, surat keputusan, serta izin dan identitas usaha.</p>
+    </div>
+    <div class="identitas">
+      <h3>Identitas badan usaha</h3>
+      <dl>
+        <div><dt>Nama</dt><dd>BUM Desa Bahtera Nusantara</dd></div>
+        <div><dt>Dasar pendirian</dt><dd>Peraturan Desa Karang Bahagia Nomor 2 Tahun 2025</dd></div>
+        <div><dt>Badan hukum</dt><dd>AHU 15136.AH.01.33 Tahun 2025</dd></div>
+        <div><dt>NPWP</dt><dd data-bind="npwp">–</dd></div>
+        <div><dt>NIB</dt><dd data-bind="nib">–</dd></div>
+        <div><dt>Alamat</dt><dd data-bind="alamat">Jl. Pulo Bambu RT.02 RW 01, Desa Karang Bahagia, Kec. Karang Bahagia, Kab. Bekasi</dd></div>
+      </dl>
+    </div>
+    <div class="dok-grid" id="legal-list">
+      <p class="empty">Dokumen legalitas (AD/ART, SK, NPWP, NIB, dan lainnya) akan ditampilkan di sini.</p>
+    </div>
+  </div>
+</section>
+
+<section class="bg-paper" id="keuangan">
   <div class="wrap">
     <div class="section-head"><h2>Ringkasan keuangan</h2></div>
     <p class="lead" data-bind="tr-catatan">Ringkasan keuangan akan ditampilkan di sini setelah laporan pertanggungjawaban tahunan disahkan.</p>
@@ -68,11 +96,11 @@
   </div>
 </section>
 
-<section class="bg-paper">
+<section id="dokumen">
   <div class="wrap">
-    <div class="section-head"><h2>Dokumen publik</h2></div>
+    <div class="section-head"><h2>Laporan &amp; dokumen</h2><p>Laporan pertanggungjawaban, laporan keuangan, dan dokumen publik lainnya.</p></div>
     <div class="docs" id="dokumen-list">
-      <p class="empty">Belum ada dokumen yang diunggah.</p>
+      <p class="empty">Belum ada laporan atau dokumen yang diunggah.</p>
     </div>
   </div>
 </section>

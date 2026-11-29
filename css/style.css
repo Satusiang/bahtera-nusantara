@@ -335,3 +335,23 @@ table.wadah th{white-space:nowrap}
 @media (max-width:600px){.nu-foto{min-height:200px}}
 .news .img.kosong{display:flex;align-items:center;justify-content:center;background:#efe9de}
 .news .img.kosong img{width:auto;height:auto;max-width:42%;max-height:46%;object-fit:contain;opacity:.6;mix-blend-mode:multiply}
+
+/* ---------- transparansi: legalitas & dokumen ---------- */
+.lompat{display:flex;flex-wrap:wrap;gap:4px 24px;margin-top:24px}
+.lompat a{display:inline-flex;align-items:center;min-height:44px;font-weight:600;color:var(--navy);text-underline-offset:4px}
+.identitas{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:clamp(20px,3vw,32px);margin-bottom:32px}
+.identitas h3{font-size:1.3rem;margin-bottom:12px}
+.identitas dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:0 32px;border-top:1px solid var(--line-2)}
+.identitas dl div{padding:14px 0;border-bottom:1px solid var(--line-2)}
+.identitas dt{font-size:.9rem;color:var(--muted)}
+.identitas dd{font-weight:600;color:var(--navy);overflow-wrap:anywhere}
+.dok-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:20px}
+.dok-card{display:flex;flex-direction:column;gap:6px;background:var(--paper);border:1px solid var(--line);border-top:3px solid var(--navy);border-radius:var(--radius);padding:24px}
+.dok-jenis{font-size:.85rem;font-weight:600;color:var(--green-text);text-transform:uppercase;letter-spacing:.06em}
+.dok-card h3{font-size:1.3rem;line-height:1.3}
+.dok-nomor{font-size:.94rem;color:var(--ink);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.dok-tgl,.dok-ket{font-size:.94rem;color:var(--muted)}
+.dok-card .btn{margin-top:auto;align-self:flex-start}
+.dok-card p:last-of-type{margin-bottom:12px}
+.dok-tipe{font-size:.8rem;font-weight:600;color:var(--muted);border:1px solid var(--line-2);border-radius:4px;padding:0 6px}
+.dok-card .btn:hover .dok-tipe{color:#fff;border-color:rgba(255,255,255,.5)}

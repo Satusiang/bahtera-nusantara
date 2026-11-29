@@ -224,16 +224,44 @@ async function muatGaleri(sb) {
   });
 }
 
+// Dokumen: kelompok "legalitas" tampil sebagai kartu di bagian Legalitas & administrasi,
+// sisanya (laporan keuangan & lainnya) sebagai daftar di bagian Laporan & dokumen.
+const tipeBerkas = url => {
+  const ext = String(url || '').split('?')[0].split('.').pop().toLowerCase();
+  return ext === 'pdf' ? 'PDF' : ['jpg', 'jpeg', 'png', 'webp', 'gif'].includes(ext) ? 'Gambar' : '';
+};
+
+function kartuDokumen(d) {
+  const url = safeUrl(d.file_url);
+  const tipe = tipeBerkas(url);
+  return `<article class="dok-card">
+    <span class="dok-jenis">${esc(d.jenis || 'Dokumen')}</span>
+    <h3>${esc(d.judul)}</h3>
+    ${d.nomor ? `<p class="dok-nomor">${esc(d.nomor)}</p>` : ''}
+    ${d.tanggal_terbit ? `<p class="dok-tgl">Terbit ${esc(tanggalID(d.tanggal_terbit))}</p>` : ''}
+    ${d.keterangan ? `<p class="dok-ket">${esc(d.keterangan)}</p>` : ''}
+    ${url ? `<a class="btn line small" href="${esc(url)}" target="_blank" rel="noopener">Lihat dokumen${tipe ? ` <span class="dok-tipe">${tipe}</span>` : ''}</a>` : ''}
+  </article>`;
+}
+
+function barisDokumen(d) {
+  const url = safeUrl(d.file_url);
+  const info = [d.jenis, d.nomor, d.tanggal_terbit ? tanggalID(d.tanggal_terbit) : '', d.keterangan].filter(Boolean).join(' · ');
+  return `<div class="doc"><div><b>${esc(d.judul)}</b>${info ? `<small>${esc(info)}</small>` : ''}</div>
+    ${url ? `<a class="btn" href="${esc(url)}" target="_blank" rel="noopener">Unduh</a>` : ''}</div>`;
+}
+
 async function muatDokumen(sb) {
-  const el = $('#dokumen-list');
-  if (!el) return;
+  const daftar = $('#dokumen-list');
+  const legal = $('#legal-list');
+  if (!daftar && !legal) return;
   const { data, error } = await sb.from('dokumen').select('*').order('urutan').order('dibuat', { ascending: false });
-  if (error || !data || !data.length) return;
-  el.innerHTML = data.map(d => {
-    const url = safeUrl(d.file_url);
-    return `<div class="doc"><div><b>${esc(d.judul)}</b>${d.keterangan ? `<small>${esc(d.keterangan)}</small>` : ''}</div>
-      ${url ? `<a class="btn" href="${esc(url)}" target="_blank" rel="noopener">Unduh</a>` : ''}</div>`;
-  }).join('');
+  if (error || !data) return;
+  const kelompok = d => d.kategori || 'keuangan';
+  const legalitas = data.filter(d => kelompok(d) === 'legalitas');
+  const lainnya = data.filter(d => kelompok(d) !== 'legalitas');
+  if (legal && legalitas.length) legal.innerHTML = legalitas.map(kartuDokumen).join('');
+  if (daftar && lainnya.length) daftar.innerHTML = lainnya.map(barisDokumen).join('');
 }
 
 
