@@ -73,6 +73,12 @@ create table if not exists public.dokumen (
   dibuat timestamptz not null default now()
 );
 
+-- Kelompok & keterangan dokumen (legalitas: AD/ART, SK, NPWP, NIB, ...; keuangan; lainnya)
+alter table public.dokumen add column if not exists kategori text not null default 'keuangan' check (kategori in ('legalitas','keuangan','lainnya'));
+alter table public.dokumen add column if not exists jenis text not null default '';          -- mis. 'AD/ART', 'SK Pengurus', 'NPWP'
+alter table public.dokumen add column if not exists nomor text not null default '';          -- nomor dokumen / surat
+alter table public.dokumen add column if not exists tanggal_terbit date;
+
 -- ---------- Unit usaha ----------
 create table if not exists public.unit_usaha (
   id uuid primary key default gen_random_uuid(),

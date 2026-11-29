@@ -6,6 +6,7 @@ Website resmi BUM Desa Bahtera Nusantara, Desa Karang Bahagia, Kecamatan Karang 
 | Path | Isi |
 |---|---|
 | `index.html`, `profil.html`, `usaha.html`, `kegiatan.html`, `transparansi.html`, `kontak.html`, `berita.html` | Halaman publik |
+| `berita.html` / `berita.html?id=...` | Daftar berita (terbaru ditampilkan besar, tombol "Muat berita lainnya") dan halaman baca berita (bagikan ke WhatsApp, berita lainnya). Berita diisi di admin, tab Berita |
 | `unit.html?u=<nama-unit>` | Halaman detail satu unit usaha (mis. `unit.html?u=perikanan`): deskripsi, rincian, dan lokasi |
 | `admin/` | Halaman admin (login pengurus) |
 | `css/style.css` | Tampilan semua halaman |
@@ -28,6 +29,11 @@ Selama Supabase belum diisi di `js/config.js`, website menampilkan isi bawaan di
 6. Commit → Cloudflare deploy otomatis. Buka `/admin/` dan login.
 
 **Setiap kali `schema.sql` diperbarui** (misalnya fitur baru), jalankan ulang seluruh isinya di SQL Editor. File ini aman dijalankan berulang dan tidak menghapus data yang sudah ada.
+
+## Transparansi: legalitas & dokumen
+Halaman Transparansi berisi tiga bagian: **Legalitas & administrasi** (identitas badan usaha + kartu AD/ART, SK, NPWP, NIB, dll.), **Ringkasan keuangan**, dan **Laporan & dokumen**.
+Dokumen diunggah di admin, tab **Transparansi**: pilih *Kelompok* (Legalitas & administrasi / Laporan keuangan / Dokumen lainnya), isi jenis, nomor, dan tanggal terbit. File boleh PDF atau foto/scan (maks 10 MB).
+Kolom ini memakai `dokumen.kategori`, `jenis`, `nomor`, `tanggal_terbit`: **jalankan ulang `supabase/schema.sql`** sebelum dipakai.
 
 ## Lokasi usaha (kolam, kandang, petak)
 Setiap unit usaha bisa punya beberapa **lokasi**, dan setiap lokasi berisi daftar **wadah** (kolam/kandang/petak) dengan jenis, ukuran, metode budidaya, dan komoditas.
