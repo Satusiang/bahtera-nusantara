@@ -4,13 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Berita – BUM Desa Bahtera Nusantara</title>
-<meta name="description" content="Berita kegiatan BUM Desa Bahtera Nusantara.">
+<meta name="description" content="Kabar terkini perkembangan BUM Desa Bahtera Nusantara, Desa Karang Bahagia: kegiatan, unit usaha, panen, dan pengumuman.">
 <meta name="theme-color" content="#0c2a4d">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="id_ID">
 <meta property="og:site_name" content="BUM Desa Bahtera Nusantara">
 <meta property="og:title" content="Berita – BUM Desa Bahtera Nusantara">
-<meta property="og:description" content="Berita kegiatan BUM Desa Bahtera Nusantara.">
+<meta property="og:description" content="Kabar terkini perkembangan BUM Desa Bahtera Nusantara, Desa Karang Bahagia: kegiatan, unit usaha, panen, dan pengumuman.">
 <meta property="og:url" content="https://bahteranusantara.web.id/berita">
 <link rel="canonical" href="https://bahteranusantara.web.id/berita">
 <meta property="og:image" content="https://bahteranusantara.web.id/assets/og-image.jpg">
@@ -36,25 +36,48 @@
     <a href="index.html">Beranda</a>
     <a href="profil.html">Profil</a>
     <a href="usaha.html">Unit Usaha</a>
-    <a href="kegiatan.html" aria-current="page">Kegiatan</a>
+    <a href="berita.html" aria-current="page">Berita</a>
+    <a href="kegiatan.html">Kegiatan</a>
     <a href="transparansi.html">Transparansi</a>
     <a href="kontak.html">Kontak</a>
   </nav>
 </header>
 
 <main id="isi">
-<section class="page-head slim">
+<section class="page-head" id="berita-head">
   <div class="wrap">
-    <p class="crumb"><a href="index.html">Beranda</a> / <a href="kegiatan.html">Kegiatan</a> / Berita</p>
+    <p class="crumb"><a href="index.html">Beranda</a> / <span id="berita-crumb">Berita</span></p>
+    <h1 id="berita-h1">Berita</h1>
+    <p class="lead" id="berita-lead">Kabar terkini perkembangan BUM Desa Bahtera Nusantara: kegiatan, unit usaha, panen, dan pengumuman untuk warga.</p>
   </div>
 </section>
 
-<section>
+<section id="berita-daftar">
+  <div class="wrap">
+    <div id="berita-utama"></div>
+    <div class="news" id="berita-semua">
+      <p class="empty">Memuat berita…</p>
+    </div>
+    <div class="muat-lagi"><button class="btn line" type="button" id="berita-lagi" hidden>Muat berita lainnya</button></div>
+  </div>
+</section>
+
+<section id="berita-baca" hidden>
   <div class="wrap">
     <article class="artikel" id="berita-detail">
       <p class="lead">Memuat berita…</p>
     </article>
-    <div class="artikel"><a class="more" href="kegiatan.html">← Kembali ke semua kegiatan</a></div>
+    <div class="artikel bagikan">
+      <a class="btn wa" id="berita-share" href="#" target="_blank" rel="noopener"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 1-13.5 7.8L3 21l1.2-4.5A9 9 0 1 1 21 12z"/></svg>Bagikan lewat WhatsApp</a>
+      <a class="more" href="berita.html">← Semua berita</a>
+    </div>
+  </div>
+</section>
+
+<section class="bg-paper" id="berita-lain" hidden>
+  <div class="wrap">
+    <div class="section-head"><h2>Berita lainnya</h2><a class="more" href="berita.html">Semua berita</a></div>
+    <div class="news" id="berita-lain-list"></div>
   </div>
 </section>
 </main>
@@ -84,6 +107,7 @@
         <h4>Halaman</h4>
           <a href="profil.html">Profil</a>
           <a href="usaha.html">Unit Usaha</a>
+          <a href="berita.html">Berita</a>
           <a href="kegiatan.html">Kegiatan</a>
           <a href="transparansi.html">Transparansi</a>
           <a href="kontak.html">Kontak</a>

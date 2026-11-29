@@ -14,7 +14,9 @@ function setText(key, value) {
 
 function kartuBerita(b) {
   const foto = safeUrl(b.foto_url);
-  const img = foto ? `<div class="img"><img src="${esc(foto)}" alt="" loading="lazy"></div>` : '';
+  const img = foto
+    ? `<div class="img"><img src="${esc(foto)}" alt="" loading="lazy"></div>`
+    : '<div class="img kosong"><img src="assets/logo.png" alt="" loading="lazy"></div>';
   return `<article><a class="card-link" href="berita.html?id=${encodeURIComponent(b.id)}">
     ${img}
     <div class="txt"><time>${esc(tanggalID(b.tanggal))}</time><h3>${esc(b.judul)}</h3><p>${esc(ringkas(b.isi))}</p></div>
@@ -96,35 +98,102 @@ async function muatPengurus(sb) {
   }).join('');
 }
 
+// Berita terbaru (Beranda & Kegiatan): 3 kabar terakhir
 async function muatBerita(sb) {
   const terbaru = $('#berita-terbaru');
-  const list = $('#berita-list');
-  if (!terbaru && !list) return;
-  const q = sb.from('berita').select('id,judul,isi,tanggal,foto_url').eq('terbit', true)
-    .order('tanggal', { ascending: false }).order('dibuat', { ascending: false });
-  const { data, error } = await (terbaru && !list ? q.limit(3) : q);
+  if (!terbaru) return;
+  const { data, error } = await sb.from('berita').select('id,judul,isi,tanggal,foto_url').eq('terbit', true)
+    .order('tanggal', { ascending: false }).order('dibuat', { ascending: false }).limit(3);
   if (error || !data || !data.length) return;
-  if (terbaru) {
-    terbaru.innerHTML = data.slice(0, 3).map(kartuBerita).join('');
-    const sec = $('#kabar');
-    if (sec) sec.hidden = false;
-  }
-  if (list) list.innerHTML = data.map(kartuBerita).join('');
+  terbaru.innerHTML = data.map(kartuBerita).join('');
+  const sec = $('#kabar');
+  if (sec) sec.hidden = false;
 }
 
-async function muatDetailBerita(sb) {
-  const el = $('#berita-detail');
-  if (!el) return;
+// ---------- halaman Berita: daftar (berita.html) & baca (berita.html?id=...) ----------
+const BERITA_PER_MUAT = 12;
+const urlBerita = id => `berita.html?id=${encodeURIComponent(id)}`;
+
+function kartuBeritaUtama(b) {
+  const foto = safeUrl(b.foto_url);
+  return `<a class="news-utama" href="${urlBerita(b.id)}">
+    ${foto ? `<div class="nu-foto"><img src="${esc(foto)}" alt="" loading="lazy"></div>` : ''}
+    <div class="nu-txt">
+      <span class="nu-label">Terbaru</span>
+      <time>${esc(tanggalID(b.tanggal))}</time>
+      <h2>${esc(b.judul)}</h2>
+      <p>${esc(ringkas(b.isi, 260))}</p>
+      <span class="uc-more">Baca selengkapnya <span aria-hidden="true">→</span></span>
+    </div>
+  </a>`;
+}
+
+async function muatHalamanBerita(sb) {
+  if (!$('#berita-daftar')) return;
   const id = new URLSearchParams(location.search).get('id');
-  if (!id) { el.innerHTML = '<p class="lead">Berita tidak ditemukan.</p>'; return; }
+  if (id) { await bacaBerita(sb, id); return; }
+
+  const utama = $('#berita-utama'), semua = $('#berita-semua'), lagi = $('#berita-lagi');
+  let dari = 0;
+  const ambil = async () => {
+    const { data, error, count } = await sb.from('berita').select('id,judul,isi,tanggal,foto_url', { count: 'exact' })
+      .eq('terbit', true).order('tanggal', { ascending: false }).order('dibuat', { ascending: false })
+      .range(dari, dari + BERITA_PER_MUAT - 1);
+    if (error) throw error;
+    return { data: data || [], count: count ?? 0 };
+  };
+  let hasil;
+  try { hasil = await ambil(); }
+  catch { semua.innerHTML = '<p class="empty">Berita belum dapat dimuat. Silakan muat ulang halaman.</p>'; return; }
+  if (!hasil.data.length) {
+    semua.innerHTML = '<p class="empty">Belum ada berita. Kabar perkembangan BUM Desa akan tampil di sini.</p>';
+    return;
+  }
+  utama.innerHTML = kartuBeritaUtama(hasil.data[0]);
+  semua.innerHTML = hasil.data.slice(1).map(kartuBerita).join('');
+  dari = hasil.data.length;
+  lagi.hidden = dari >= hasil.count;
+  lagi.addEventListener('click', async () => {
+    lagi.disabled = true; lagi.textContent = 'Memuat…';
+    try {
+      const r = await ambil();
+      semua.insertAdjacentHTML('beforeend', r.data.map(kartuBerita).join(''));
+      dari += r.data.length;
+      lagi.hidden = !r.data.length || dari >= r.count;
+    } catch { /* tombol tetap ada untuk dicoba lagi */ }
+    lagi.disabled = false; lagi.textContent = 'Muat berita lainnya';
+  });
+}
+
+async function bacaBerita(sb, id) {
+  $('#berita-daftar').hidden = true;
+  $('#berita-baca').hidden = false;
+  $('#berita-head').classList.add('slim');
+  $('#berita-h1')?.remove();
+  $('#berita-lead')?.remove();
+  const crumb = $('#berita-crumb');
+  crumb.innerHTML = '<a href="berita.html">Berita</a>';
+  const el = $('#berita-detail');
   const { data, error } = await sb.from('berita').select('*').eq('id', id).maybeSingle();
-  if (error || !data) { el.innerHTML = '<p class="lead">Berita tidak ditemukan.</p>'; return; }
+  if (error || !data) {
+    el.innerHTML = '<h1>Berita tidak ditemukan</h1><p class="lead">Berita ini tidak ada atau belum diterbitkan.</p>';
+    $('#berita-share').hidden = true;
+    return;
+  }
   document.title = `${data.judul} – BUM Desa Bahtera Nusantara`;
+  crumb.innerHTML = `<a href="berita.html">Berita</a> / ${esc(ringkas(data.judul, 60))}`;
   const foto = safeUrl(data.foto_url);
-  const paragraf = String(data.isi || '').split(/\n\s*\n/).map(t => t.trim()).filter(Boolean)
-    .map(t => `<p>${esc(t).replace(/\n/g, '<br>')}</p>`).join('');
   el.innerHTML = `<time>${esc(tanggalID(data.tanggal))}</time><h1>${esc(data.judul)}</h1>
-    ${foto ? `<img class="cover" src="${esc(foto)}" alt="">` : ''}${paragraf}`;
+    ${foto ? `<img class="cover" src="${esc(foto)}" alt="">` : ''}${paragraf(data.isi)}`;
+  const tautan = `${location.origin}${location.pathname}?id=${encodeURIComponent(id)}`;
+  $('#berita-share').href = `https://wa.me/?text=${encodeURIComponent(`${data.judul}\n${tautan}`)}`;
+
+  const lain = await sb.from('berita').select('id,judul,isi,tanggal,foto_url').eq('terbit', true).neq('id', id)
+    .order('tanggal', { ascending: false }).order('dibuat', { ascending: false }).limit(3);
+  if (!lain.error && lain.data?.length) {
+    $('#berita-lain-list').innerHTML = lain.data.map(kartuBerita).join('');
+    $('#berita-lain').hidden = false;
+  }
 }
 
 async function muatGaleri(sb) {
@@ -415,9 +484,11 @@ async function muatTransparansi(sb) {
   if (!sb) {
     const d = $('#berita-detail');
     if (d) d.innerHTML = '<p class="lead">Berita belum tersedia.</p>';
+    const bs = $('#berita-semua');
+    if (bs) bs.innerHTML = '<p class="empty">Berita belum dapat dimuat.</p>';
     unitGagal();
     return;
   }
-  const tugas = [muatPengaturan, muatPengurus, muatBerita, muatDetailBerita, muatGaleri, muatDokumen, muatUnitUsaha, muatTransparansi];
+  const tugas = [muatPengaturan, muatPengurus, muatBerita, muatHalamanBerita, muatGaleri, muatDokumen, muatUnitUsaha, muatTransparansi];
   await Promise.all(tugas.map(f => f(sb).catch(e => console.warn(f.name, e))));
 })();

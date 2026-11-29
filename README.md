@@ -6,6 +6,7 @@ Website resmi BUM Desa Bahtera Nusantara, Desa Karang Bahagia, Kecamatan Karang 
 | Path | Isi |
 |---|---|
 | `index.html`, `profil.html`, `usaha.html`, `kegiatan.html`, `transparansi.html`, `kontak.html`, `berita.html` | Halaman publik |
+| `berita.html` / `berita.html?id=...` | Daftar berita (terbaru ditampilkan besar, tombol "Muat berita lainnya") dan halaman baca berita (bagikan ke WhatsApp, berita lainnya). Berita diisi di admin, tab Berita |
 | `unit.html?u=<nama-unit>` | Halaman detail satu unit usaha (mis. `unit.html?u=perikanan`): deskripsi, rincian, dan lokasi |
 | `admin/` | Halaman admin (login pengurus) |
 | `css/style.css` | Tampilan semua halaman |
