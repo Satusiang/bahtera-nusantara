@@ -135,22 +135,35 @@ document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click
 
 // ================= BERITA =================
 let beritaCache = [];
+let beritaPortal = true; // kolom rubrik/lead/penulis/... sudah ada di database
+const ingatPenulis = () => { try { return localStorage.getItem('bumdes-penulis') || ''; } catch { return ''; } };
+const simpanPenulis = v => { try { localStorage.setItem('bumdes-penulis', v); } catch { /* abaikan */ } };
+const keTag = t => t.split(',').map(x => x.trim().replace(/^#/, '')).filter(Boolean).slice(0, 12);
+
 function resetBerita() {
   $('#f-berita').reset();
   $('#b-id').value = '';
   $('#b-tanggal').value = today();
+  $('#b-lokasi').value = 'Karang Bahagia';
+  $('#b-penulis').value = ingatPenulis();
   $('#b-preview').innerHTML = '';
+  $('#b-hapusfoto-wrap').hidden = true;
   $('#berita-title').textContent = 'Tulis berita baru';
 }
 async function muatBerita() {
   beritaCache = check(await sb.from('berita').select('*').order('tanggal', { ascending: false }).order('dibuat', { ascending: false }));
+  const uji = await sb.from('berita').select('kategori').limit(1);
+  beritaPortal = !uji.error;
+  $('#b-err').textContent = beritaPortal ? '' :
+    'Kolom rubrik, lead, penulis, dll. belum ada di database. Jalankan ulang seluruh isi supabase/schema.sql di Supabase (SQL Editor), lalu muat ulang halaman ini. Sementara itu hanya judul, tanggal, isi, dan foto yang tersimpan.';
   $('#l-berita').innerHTML = beritaCache.length ? beritaCache.map(b => `
     <div class="item">
       ${safeUrl(b.foto_url) ? `<img src="${esc(b.foto_url)}" alt="">` : '<span class="noimg"></span>'}
       <div class="meta"><b>${esc(b.judul)}</b>
-        <small>${esc(tanggalID(b.tanggal))}</small>
+        <small>${esc([b.kategori, tanggalID(b.tanggal), b.penulis].filter(Boolean).join(' · '))}</small>
         <span class="badge ${b.terbit ? 'on' : 'off'}">${b.terbit ? 'Terbit' : 'Draf'}</span></div>
       <div class="acts">
+        <a class="btn alt small" href="../berita.html?id=${encodeURIComponent(b.id)}" target="_blank" rel="noopener">Lihat</a>
         <button class="btn alt small" data-edit="${b.id}">Edit</button>
         <button class="btn danger small" data-del="${b.id}">Hapus</button>
       </div>
@@ -164,9 +177,20 @@ $('#l-berita').addEventListener('click', async e => {
     $('#b-id').value = b.id;
     $('#b-judul').value = b.judul;
     $('#b-tanggal').value = b.tanggal;
+    $('#b-jam').value = b.jam ? String(b.jam).slice(0, 5) : '';
+    $('#b-kategori').value = b.kategori || '';
+    $('#b-ringkasan').value = b.ringkasan || '';
+    $('#b-lokasi').value = b.lokasi || '';
+    $('#b-penulis').value = b.penulis || '';
+    $('#b-editor').value = b.editor || '';
     $('#b-isi').value = b.isi || '';
+    $('#b-fotoket').value = b.foto_keterangan || '';
+    $('#b-fotokredit').value = b.foto_kredit || '';
+    $('#b-tag').value = (Array.isArray(b.tag) ? b.tag : []).join(', ');
     $('#b-terbit').checked = b.terbit;
     $('#b-foto').value = '';
+    $('#b-hapusfoto').checked = false;
+    $('#b-hapusfoto-wrap').hidden = !b.foto_url;
     $('#b-preview').innerHTML = safeUrl(b.foto_url) ? `<img src="${esc(b.foto_url)}" alt="">` : '';
     $('#berita-title').textContent = 'Edit berita';
     $('#f-berita').scrollIntoView({ behavior: 'smooth' });
@@ -175,6 +199,7 @@ $('#l-berita').addEventListener('click', async e => {
       check(await sb.from('berita').delete().eq('id', b.id));
       await hapusFile(b.foto_url);
       toast('Berita dihapus');
+      if ($('#b-id').value === b.id) resetBerita();
       await muatBerita();
     });
   }
@@ -192,11 +217,27 @@ $('#f-berita').addEventListener('submit', e => {
       isi: $('#b-isi').value,
       terbit: $('#b-terbit').checked,
     };
+    if (beritaPortal) {
+      Object.assign(row, {
+        kategori: $('#b-kategori').value.trim(),
+        ringkasan: $('#b-ringkasan').value.trim(),
+        lokasi: $('#b-lokasi').value.trim(),
+        penulis: $('#b-penulis').value.trim(),
+        editor: $('#b-editor').value.trim(),
+        jam: $('#b-jam').value || null,
+        foto_keterangan: $('#b-fotoket').value.trim(),
+        foto_kredit: $('#b-fotokredit').value.trim(),
+        tag: keTag($('#b-tag').value),
+      });
+    }
     const [f] = await berkas($('#b-foto'));
-    if (f) row.foto_url = await unggah(f, 'berita');
+    let fotoLamaDibuang = false;
+    if (f) { row.foto_url = await unggah(f, 'berita'); fotoLamaDibuang = true; }
+    else if ($('#b-hapusfoto').checked) { row.foto_url = null; fotoLamaDibuang = true; }
     if (id) check(await sb.from('berita').update(row).eq('id', id));
     else check(await sb.from('berita').insert(row));
-    if (f && lama?.foto_url) await hapusFile(lama.foto_url);
+    if (fotoLamaDibuang && lama?.foto_url) await hapusFile(lama.foto_url);
+    if (row.penulis) simpanPenulis(row.penulis);
     toast(id ? 'Berita diperbarui' : 'Berita disimpan');
     resetBerita();
     await muatBerita();

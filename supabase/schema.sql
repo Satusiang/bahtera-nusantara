@@ -54,6 +54,17 @@ create table if not exists public.berita (
   dibuat timestamptz not null default now()
 );
 
+-- Format berita ala portal: rubrik, lead, byline, dateline, keterangan foto, tag
+alter table public.berita add column if not exists kategori text not null default '';         -- rubrik, mis. 'Kegiatan', 'Pengumuman'
+alter table public.berita add column if not exists ringkasan text not null default '';        -- lead / teras berita
+alter table public.berita add column if not exists penulis text not null default '';
+alter table public.berita add column if not exists editor text not null default '';
+alter table public.berita add column if not exists lokasi text not null default '';           -- dateline, mis. 'Karang Bahagia'
+alter table public.berita add column if not exists jam time;                                  -- jam terbit (WIB)
+alter table public.berita add column if not exists foto_keterangan text not null default '';
+alter table public.berita add column if not exists foto_kredit text not null default '';
+alter table public.berita add column if not exists tag text[] not null default '{}';
+
 -- ---------- Galeri ----------
 create table if not exists public.galeri (
   id uuid primary key default gen_random_uuid(),
