@@ -1,6 +1,6 @@
 // Mengisi halaman publik dengan data dari Supabase.
 // Jika Supabase belum dikonfigurasi atau gagal dihubungi, isi statis di HTML tetap tampil.
-import { getClient, esc, safeUrl, tanggalID, waIntl, waLocal, mapsInfo, ringkas, STATUS_KELAS, slug } from './sb.js';
+import { getClient, esc, safeUrl, tanggalID, waIntl, waLocal, mapsInfo, ringkas, STATUS_KELAS, slug, SOSMED, platformDari, labelSosmed } from './sb.js';
 
 const WA_ICON = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 1-13.5 7.8L3 21l1.2-4.5A9 9 0 1 1 21 12z"/></svg>';
 const nomor = i => String(i + 1).padStart(2, '0');
@@ -57,6 +57,23 @@ function alamatUntukPeta(alamat) {
   return a;
 }
 
+// Akun media sosial dari pengaturan admin; tanpa data, isi bawaan di HTML tetap tampil
+function tampilSosmed(daftar) {
+  const akun = daftar.map(a => ({ url: safeUrl(a?.url), platform: SOSMED[a?.platform] ? a.platform : platformDari(a?.url) }))
+    .filter(a => a.url);
+  document.querySelectorAll('[data-sosmed]').forEach(el => {
+    const lengkap = el.dataset.sosmed === 'lengkap';
+    el.innerHTML = akun.map(a => {
+      const p = SOSMED[a.platform] || SOSMED.lainnya;
+      const label = labelSosmed(a.url);
+      const teks = lengkap ? `${p.nama} · ${label}` : (label || p.nama);
+      return `<a class="sosmed-link" href="${esc(a.url)}" target="_blank" rel="noopener me" aria-label="${esc(`${p.nama} ${label}`)} (buka di tab baru)">${p.svg}<span>${esc(teks)}</span></a>`;
+    }).join('');
+    const blok = el.closest('[data-sosmed-blok]');
+    if (blok) blok.hidden = !akun.length;
+  });
+}
+
 async function muatPengaturan(sb) {
   const { data, error } = await sb.from('pengaturan').select('kunci,nilai');
   if (error || !data) return;
@@ -81,6 +98,7 @@ async function muatPengaturan(sb) {
   if (k.alamat && !/bekasi/i.test(k.alamat)) setText('alamat', `${k.alamat.trim().replace(/,$/, '')}, Kab. Bekasi`);
   else setText('alamat', k.alamat);
   setText('jam', k.jam);
+  if (Array.isArray(k.sosmed)) tampilSosmed(k.sosmed);
   const peta = $('#peta');
   const mp = mapsInfo(k.maps_embed);
   // Link pendek (maps.app.goo.gl) atau isian kosong tidak bisa disematkan:

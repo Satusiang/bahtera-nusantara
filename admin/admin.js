@@ -1,4 +1,4 @@
-import { getClient, isConfigured, esc, safeUrl, tanggalID, waLocal, IKON } from '../js/sb.js';
+import { getClient, isConfigured, esc, safeUrl, tanggalID, waLocal, IKON, SOSMED, platformDari, linkSosmed } from '../js/sb.js';
 
 const $ = (s) => document.querySelector(s);
 const BUCKET = 'media';
@@ -903,6 +903,71 @@ $('#f-trans').addEventListener('submit', e => {
   });
 });
 
+// ================= MEDIA SOSIAL =================
+const SOSMED_BAWAAN = [{ platform: 'instagram', url: 'https://www.instagram.com/bahtera.nusantara/' }];
+let sosmedBaris = [];   // [{ platform, isian }]
+
+function cekSosmed(b) {
+  const url = linkSosmed(b.platform, b.isian);
+  return { url, pesan: !String(b.isian || '').trim() ? 'Kosong: baris ini tidak disimpan.'
+    : url ? `Membuka: ${url}` : 'Belum valid. Tempel link lengkap (https://…) atau nama akun.' };
+}
+function gambarSosmed() {
+  const opsi = sel => Object.entries(SOSMED).map(([k, p]) => `<option value="${k}" ${k === sel ? 'selected' : ''}>${esc(p.nama)}</option>`).join('');
+  $('#s-sosmed').innerHTML = sosmedBaris.length ? sosmedBaris.map((b, i) => {
+    const c = cekSosmed(b);
+    return `<div class="sosmed-baris">
+      <select data-i="${i}" data-f="platform" aria-label="Platform akun ${i + 1}">${opsi(b.platform)}</select>
+      <input type="text" data-i="${i}" data-f="isian" value="${esc(b.isian)}" placeholder="https://… atau @namaakun" aria-label="Link atau nama akun ${i + 1}">
+      <div class="sb-acts">
+        <button type="button" data-aksi="naik" data-i="${i}" ${i === 0 ? 'disabled' : ''} aria-label="Pindah ke atas">↑</button>
+        <button type="button" class="hapus" data-aksi="hapus" data-i="${i}" aria-label="Hapus akun ${i + 1}">×</button>
+      </div>
+      <span class="sb-cek ${c.url || !String(b.isian || '').trim() ? '' : 'salah'}" data-cek="${i}">${esc(c.pesan)}</span>
+    </div>`;
+  }).join('') : '<p class="empty">Belum ada akun media sosial.</p>';
+}
+$('#s-sosmed').addEventListener('input', e => {
+  const { i, f } = e.target.dataset;
+  if (i === undefined) return;
+  sosmedBaris[+i][f] = e.target.value;
+  if (f === 'isian' && /^https?:\/\//i.test(e.target.value.trim())) {
+    // Link ditempel: sesuaikan pilihan platform otomatis
+    const tebak = platformDari(e.target.value.trim());
+    if (tebak !== 'lainnya' && tebak !== sosmedBaris[+i].platform) {
+      sosmedBaris[+i].platform = tebak;
+      e.target.closest('.sosmed-baris').querySelector('select').value = tebak;
+    }
+  }
+  const c = cekSosmed(sosmedBaris[+i]);
+  const cek = $(`#s-sosmed [data-cek="${i}"]`);
+  cek.textContent = c.pesan;
+  cek.classList.toggle('salah', !c.url && !!String(sosmedBaris[+i].isian || '').trim());
+});
+$('#s-sosmed').addEventListener('click', e => {
+  const t = e.target.closest('button[data-aksi]');
+  if (!t) return;
+  const i = +t.dataset.i;
+  if (t.dataset.aksi === 'naik' && i > 0) [sosmedBaris[i - 1], sosmedBaris[i]] = [sosmedBaris[i], sosmedBaris[i - 1]];
+  if (t.dataset.aksi === 'hapus') sosmedBaris.splice(i, 1);
+  gambarSosmed();
+});
+$('#s-sosmed-tambah').addEventListener('click', () => {
+  sosmedBaris.push({ platform: 'instagram', isian: '' });
+  gambarSosmed();
+  $(`#s-sosmed input[data-i="${sosmedBaris.length - 1}"]`)?.focus();
+});
+function sosmedUntukDisimpan() {
+  const hasil = [];
+  sosmedBaris.forEach((b, i) => {
+    if (!String(b.isian || '').trim()) return;
+    const { url } = cekSosmed(b);
+    if (!url) throw new Error(`Akun media sosial ke-${i + 1} belum valid. Tempel link lengkap (https://…) atau nama akun.`);
+    hasil.push({ platform: b.platform, url });
+  });
+  return hasil;
+}
+
 // ================= PENGATURAN =================
 async function muatPengaturan() {
   const rows = check(await sb.from('pengaturan').select('kunci,nilai'));
@@ -913,6 +978,9 @@ async function muatPengaturan() {
   $('#s-alamat').value = k.alamat || '';
   $('#s-jam').value = k.jam || '';
   $('#s-maps').value = k.maps_embed || '';
+  sosmedBaris = (Array.isArray(k.sosmed) ? k.sosmed : SOSMED_BAWAAN)
+    .map(a => ({ platform: SOSMED[a.platform] ? a.platform : platformDari(a.url), isian: a.url || '' }));
+  gambarSosmed();
   $('#s-sejarah').value = p.sejarah || '';
   $('#s-visi').value = p.visi || '';
   $('#s-misi').value = Array.isArray(p.misi) ? p.misi.join('\n') : '';
@@ -923,11 +991,12 @@ $('#f-pengaturan').addEventListener('submit', e => {
   e.preventDefault();
   busy(e.submitter || $('#f-pengaturan button[type=submit]'), async () => {
     const now = new Date().toISOString();
+    const sosmed = sosmedUntukDisimpan();
     check(await sb.from('pengaturan').upsert([
       { kunci: 'kontak', diperbarui: now, nilai: {
         wa: $('#s-wa').value.trim(), email: $('#s-email').value.trim(),
         alamat: $('#s-alamat').value.trim(), jam: $('#s-jam').value.trim(),
-        maps_embed: $('#s-maps').value.trim() } },
+        maps_embed: $('#s-maps').value.trim(), sosmed } },
       { kunci: 'profil', diperbarui: now, nilai: {
         sejarah: $('#s-sejarah').value.trim(), visi: $('#s-visi').value.trim(),
         misi: $('#s-misi').value.split('\n').map(s => s.trim()).filter(Boolean),

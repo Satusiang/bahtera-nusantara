@@ -111,3 +111,16 @@ code{background:var(--bg);padding:1px 6px;border-radius:6px;font-size:.9em}
   .foto-item img{width:72px;height:56px}
   .foto-item .fi-acts button{min-height:34px;padding:0 10px}
 }
+
+/* media sosial */
+.sosmed-edit{border-top:1px solid var(--line);padding-top:16px;display:grid;gap:10px}
+.sosmed-list{display:grid;gap:10px}
+.sosmed-baris{display:grid;grid-template-columns:150px minmax(0,1fr) auto;gap:8px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px;background:#fff}
+.sosmed-baris select,.sosmed-baris input{padding:9px 10px;border:1px solid #cfd9e2;border-radius:8px;font:inherit;font-size:.9rem;min-height:0;min-width:0;width:100%}
+.sosmed-baris .sb-acts{display:flex;gap:4px}
+.sosmed-baris .sb-acts button,.sosmed-baris .sb-acts a{min-height:36px;min-width:36px;padding:0 10px;border:1px solid var(--line);border-radius:999px;background:#fff;font:inherit;font-size:.82rem;font-weight:600;color:var(--navy);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.sosmed-baris .sb-acts .hapus{color:#c0392b}
+.sosmed-baris .sb-cek{grid-column:2 / -1;font-size:.82rem;color:var(--muted);overflow-wrap:anywhere}
+.sosmed-baris .sb-cek.salah{color:#c0392b}
+@media (max-width:600px){.sosmed-baris{grid-template-columns:minmax(0,1fr) auto}.sosmed-baris input{grid-column:1 / -1;grid-row:2}.sosmed-baris .sb-cek{grid-column:1 / -1}}
+.sosmed-baris .sb-acts button[disabled]{opacity:.35;cursor:default}
