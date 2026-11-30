@@ -30,6 +30,11 @@ Selama Supabase belum diisi di `js/config.js`, website menampilkan isi bawaan di
 
 **Setiap kali `schema.sql` diperbarui** (misalnya fitur baru), jalankan ulang seluruh isinya di SQL Editor. File ini aman dijalankan berulang dan tidak menghapus data yang sudah ada.
 
+## Berita (format portal)
+Daftar berita: tab rubrik, headline (1 utama + 3 samping), daftar Terbaru, filter `?kategori=` dan `?tag=`.
+Halaman artikel: rubrik, judul, lead, penulis/editor, hari-tanggal-jam WIB, lama baca, foto dengan keterangan & sumber, dateline (mis. **KARANG BAHAGIA –**), tag, tombol bagikan (WhatsApp, Facebook, X, salin tautan), dan Baca juga.
+Diisi di admin, tab **Berita**. Memakai kolom `berita.kategori`, `ringkasan`, `penulis`, `editor`, `lokasi`, `jam`, `foto_keterangan`, `foto_kredit`, `tag`: **jalankan ulang `supabase/schema.sql`** sebelum dipakai.
+
 ## Transparansi: legalitas & dokumen
 Halaman Transparansi berisi tiga bagian: **Legalitas & administrasi** (identitas badan usaha + kartu AD/ART, SK, NPWP, NIB, dll.), **Ringkasan keuangan**, dan **Laporan & dokumen**.
 Dokumen diunggah di admin, tab **Transparansi**: pilih *Kelompok* (Legalitas & administrasi / Laporan keuangan / Dokumen lainnya), isi jenis, nomor, dan tanggal terbit. File boleh PDF atau foto/scan (maks 10 MB).

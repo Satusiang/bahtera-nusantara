@@ -12,14 +12,38 @@ function setText(key, value) {
   document.querySelectorAll(`[data-bind="${key}"]`).forEach(el => { el.textContent = value; });
 }
 
+// ---------- format berita (gaya portal) ----------
+const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+const hariTanggal = iso => {
+  const [y, m, d] = String(iso || '').slice(0, 10).split('-').map(Number);
+  if (!y || !m || !d) return '';
+  return `${HARI[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]}, ${tanggalID(iso)}`;
+};
+const jamWIB = j => j ? `${String(j).slice(0, 5).replace(':', '.')} WIB` : '';
+const leadBerita = (b, n = 180) => b.ringkasan || ringkas(b.isi, n);
+const fotoBerita = b => {
+  const foto = safeUrl(b.foto_url);
+  return foto ? `<img src="${esc(foto)}" alt="" loading="lazy">` : '<img class="logo-ganti" src="assets/logo.png" alt="" loading="lazy">';
+};
+const rubrikLabel = b => b.kategori ? `<span class="rubrik">${esc(b.kategori)}</span>` : '';
+const urlBerita = id => `berita.html?id=${encodeURIComponent(id)}`;
+
+// Kartu berita (Beranda & Kegiatan)
 function kartuBerita(b) {
   const foto = safeUrl(b.foto_url);
-  const img = foto
-    ? `<div class="img"><img src="${esc(foto)}" alt="" loading="lazy"></div>`
-    : '<div class="img kosong"><img src="assets/logo.png" alt="" loading="lazy"></div>';
-  return `<article><a class="card-link" href="berita.html?id=${encodeURIComponent(b.id)}">
-    ${img}
-    <div class="txt"><time>${esc(tanggalID(b.tanggal))}</time><h3>${esc(b.judul)}</h3><p>${esc(ringkas(b.isi))}</p></div>
+  return `<article><a class="card-link" href="${urlBerita(b.id)}">
+    <div class="img${foto ? '' : ' kosong'}">${fotoBerita(b)}</div>
+    <div class="txt">${rubrikLabel(b)}<time>${esc(tanggalID(b.tanggal))}</time><h3>${esc(b.judul)}</h3><p>${esc(leadBerita(b, 140))}</p></div>
+  </a></article>`;
+}
+
+// Baris berita (daftar Terbaru & Baca juga): foto kecil di kiri
+function barisBerita(b) {
+  const foto = safeUrl(b.foto_url);
+  const meta = [hariTanggal(b.tanggal), jamWIB(b.jam), b.penulis].filter(Boolean).join(' · ');
+  return `<article class="news-row"><a href="${urlBerita(b.id)}">
+    <div class="nr-foto${foto ? '' : ' kosong'}">${fotoBerita(b)}</div>
+    <div class="nr-txt">${rubrikLabel(b)}<h3>${esc(b.judul)}</h3><p>${esc(leadBerita(b, 160))}</p><span class="nr-meta">${esc(meta)}</span></div>
   </a></article>`;
 }
 
@@ -102,7 +126,7 @@ async function muatPengurus(sb) {
 async function muatBerita(sb) {
   const terbaru = $('#berita-terbaru');
   if (!terbaru) return;
-  const { data, error } = await sb.from('berita').select('id,judul,isi,tanggal,foto_url').eq('terbit', true)
+  const { data, error } = await sb.from('berita').select('*').eq('terbit', true)
     .order('tanggal', { ascending: false }).order('dibuat', { ascending: false }).limit(3);
   if (error || !data || !data.length) return;
   terbaru.innerHTML = data.map(kartuBerita).join('');
@@ -110,59 +134,121 @@ async function muatBerita(sb) {
   if (sec) sec.hidden = false;
 }
 
-// ---------- halaman Berita: daftar (berita.html) & baca (berita.html?id=...) ----------
+// ---------- halaman Berita: daftar (berita.html), rubrik (?kategori=), tag (?tag=), baca (?id=) ----------
 const BERITA_PER_MUAT = 12;
-const urlBerita = id => `berita.html?id=${encodeURIComponent(id)}`;
+const BERITA_HEADLINE = 4; // 1 berita utama + 3 di sampingnya
 
-function kartuBeritaUtama(b) {
-  const foto = safeUrl(b.foto_url);
-  return `<a class="news-utama" href="${urlBerita(b.id)}">
-    ${foto ? `<div class="nu-foto"><img src="${esc(foto)}" alt="" loading="lazy"></div>` : ''}
-    <div class="nu-txt">
-      <span class="nu-label">Terbaru</span>
-      <time>${esc(tanggalID(b.tanggal))}</time>
-      <h2>${esc(b.judul)}</h2>
-      <p>${esc(ringkas(b.isi, 260))}</p>
-      <span class="uc-more">Baca selengkapnya <span aria-hidden="true">→</span></span>
-    </div>
-  </a>`;
+function blokHeadline(list) {
+  const [u, ...samping] = list;
+  const foto = safeUrl(u.foto_url);
+  return `<div class="headline">
+    <a class="hl-utama" href="${urlBerita(u.id)}">
+      <div class="hl-foto${foto ? '' : ' kosong'}">${fotoBerita(u)}</div>
+      <div class="hl-txt">${rubrikLabel(u)}<h2>${esc(u.judul)}</h2><p>${esc(leadBerita(u, 240))}</p>
+        <span class="nr-meta">${esc([hariTanggal(u.tanggal), jamWIB(u.jam)].filter(Boolean).join(' · '))}</span></div>
+    </a>
+    ${samping.length ? `<div class="hl-samping">${samping.map(b => `
+      <a class="hl-kecil" href="${urlBerita(b.id)}">
+        <div class="hk-foto${safeUrl(b.foto_url) ? '' : ' kosong'}">${fotoBerita(b)}</div>
+        <div>${rubrikLabel(b)}<h3>${esc(b.judul)}</h3><span class="nr-meta">${esc(tanggalID(b.tanggal))}</span></div>
+      </a>`).join('')}</div>` : ''}
+  </div>`;
+}
+
+async function tabRubrik(sb, aktif) {
+  const nav = $('#rubrik-tabs');
+  const { data, error } = await sb.from('berita').select('kategori').eq('terbit', true);
+  if (error || !data) return;
+  const daftar = [...new Set(data.map(x => (x.kategori || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'id'));
+  if (!daftar.length) return;
+  nav.innerHTML = [`<a href="berita.html"${aktif ? '' : ' aria-current="page"'}>Semua</a>`]
+    .concat(daftar.map(k => `<a href="berita.html?kategori=${encodeURIComponent(k)}"${k === aktif ? ' aria-current="page"' : ''}>${esc(k)}</a>`)).join('');
+  nav.hidden = false;
 }
 
 async function muatHalamanBerita(sb) {
   if (!$('#berita-daftar')) return;
-  const id = new URLSearchParams(location.search).get('id');
+  const qs = new URLSearchParams(location.search);
+  const id = qs.get('id');
   if (id) { await bacaBerita(sb, id); return; }
+  const rubrik = (qs.get('kategori') || '').trim();
+  const tag = (qs.get('tag') || '').trim();
+  const tersaring = Boolean(rubrik || tag);
 
-  const utama = $('#berita-utama'), semua = $('#berita-semua'), lagi = $('#berita-lagi');
+  if (tersaring) {
+    const judul = rubrik ? rubrik : `#${tag}`;
+    $('#berita-h1').textContent = judul;
+    $('#berita-lead').textContent = rubrik ? `Berita dalam rubrik ${rubrik}.` : `Berita dengan tag ${tag}.`;
+    $('#berita-crumb').innerHTML = `<a href="berita.html">Berita</a> / ${esc(judul)}`;
+    document.title = `${judul} – Berita BUM Desa Bahtera Nusantara`;
+  }
+  tabRubrik(sb, rubrik);
+
+  const utama = $('#berita-utama'), semua = $('#berita-semua'), lagi = $('#berita-lagi'), judulList = $('#berita-semua-judul');
   let dari = 0;
-  const ambil = async () => {
-    const { data, error, count } = await sb.from('berita').select('id,judul,isi,tanggal,foto_url', { count: 'exact' })
-      .eq('terbit', true).order('tanggal', { ascending: false }).order('dibuat', { ascending: false })
-      .range(dari, dari + BERITA_PER_MUAT - 1);
+  const ambil = async (n) => {
+    let q = sb.from('berita').select('*', { count: 'exact' }).eq('terbit', true);
+    if (rubrik) q = q.eq('kategori', rubrik);
+    if (tag) q = q.contains('tag', [tag]);
+    const { data, error, count } = await q.order('tanggal', { ascending: false }).order('jam', { ascending: false, nullsFirst: false })
+      .order('dibuat', { ascending: false }).range(dari, dari + n - 1);
     if (error) throw error;
     return { data: data || [], count: count ?? 0 };
   };
   let hasil;
-  try { hasil = await ambil(); }
-  catch { semua.innerHTML = '<p class="empty">Berita belum dapat dimuat. Silakan muat ulang halaman.</p>'; return; }
+  try { hasil = await ambil(tersaring ? BERITA_PER_MUAT : BERITA_HEADLINE + BERITA_PER_MUAT); }
+  catch {
+    if (tersaring) { semua.innerHTML = '<p class="empty">Berita belum dapat dimuat. Silakan muat ulang halaman.</p>'; return; }
+    // Kolom baru belum ada (schema belum dijalankan): coba tanpa urutan jam
+    try {
+      const r = await sb.from('berita').select('*', { count: 'exact' }).eq('terbit', true)
+        .order('tanggal', { ascending: false }).order('dibuat', { ascending: false }).range(0, BERITA_HEADLINE + BERITA_PER_MUAT - 1);
+      if (r.error) throw r.error;
+      hasil = { data: r.data || [], count: r.count ?? 0 };
+    } catch { semua.innerHTML = '<p class="empty">Berita belum dapat dimuat. Silakan muat ulang halaman.</p>'; return; }
+  }
   if (!hasil.data.length) {
-    semua.innerHTML = '<p class="empty">Belum ada berita. Kabar perkembangan BUM Desa akan tampil di sini.</p>';
+    semua.innerHTML = `<p class="empty">${tersaring ? 'Belum ada berita di sini.' : 'Belum ada berita. Kabar perkembangan BUM Desa akan tampil di sini.'}</p>`;
     return;
   }
-  utama.innerHTML = kartuBeritaUtama(hasil.data[0]);
-  semua.innerHTML = hasil.data.slice(1).map(kartuBerita).join('');
+  let sisa = hasil.data;
+  if (!tersaring) {
+    utama.innerHTML = blokHeadline(hasil.data.slice(0, BERITA_HEADLINE));
+    sisa = hasil.data.slice(BERITA_HEADLINE);
+  }
+  semua.innerHTML = sisa.map(barisBerita).join('');
+  judulList.hidden = !sisa.length;
   dari = hasil.data.length;
   lagi.hidden = dari >= hasil.count;
   lagi.addEventListener('click', async () => {
     lagi.disabled = true; lagi.textContent = 'Memuat…';
     try {
-      const r = await ambil();
-      semua.insertAdjacentHTML('beforeend', r.data.map(kartuBerita).join(''));
+      const r = await ambil(BERITA_PER_MUAT);
+      semua.insertAdjacentHTML('beforeend', r.data.map(barisBerita).join(''));
+      judulList.hidden = false;
       dari += r.data.length;
       lagi.hidden = !r.data.length || dari >= r.count;
     } catch { /* tombol tetap ada untuk dicoba lagi */ }
     lagi.disabled = false; lagi.textContent = 'Muat berita lainnya';
   });
+}
+
+const IKON_BAGI = {
+  wa: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 1-13.5 7.8L3 21l1.2-4.5A9 9 0 1 1 21 12z"/></svg>',
+  fb: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M14 8h3V4h-3a4 4 0 0 0-4 4v2H8v4h2v8h4v-8h3l1-4h-4V8z"/></svg>',
+  x: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M17.7 3H21l-7.2 8.2L22 21h-6.6l-5.2-6.4L4.3 21H1l7.7-8.8L1 3h6.8l4.7 5.8L17.7 3zm-1.2 16h1.8L7.6 4.9H5.7L16.5 19z"/></svg>',
+  salin: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>',
+};
+
+function bagiBerita(judul, tautan) {
+  const t = encodeURIComponent(tautan), j = encodeURIComponent(judul);
+  return `<div class="bagi" aria-label="Bagikan berita">
+    <span class="bagi-label">Bagikan:</span>
+    <a class="bagi-wa" href="https://wa.me/?text=${encodeURIComponent(`${judul}\n${tautan}`)}" target="_blank" rel="noopener" aria-label="Bagikan ke WhatsApp">${IKON_BAGI.wa}<span>WhatsApp</span></a>
+    <a href="https://www.facebook.com/sharer/sharer.php?u=${t}" target="_blank" rel="noopener" aria-label="Bagikan ke Facebook">${IKON_BAGI.fb}<span>Facebook</span></a>
+    <a href="https://twitter.com/intent/tweet?text=${j}&url=${t}" target="_blank" rel="noopener" aria-label="Bagikan ke X">${IKON_BAGI.x}<span>X</span></a>
+    <button type="button" class="bagi-salin" data-url="${esc(tautan)}" aria-label="Salin tautan berita">${IKON_BAGI.salin}<span>Salin tautan</span></button>
+  </div>`;
 }
 
 async function bacaBerita(sb, id) {
@@ -174,24 +260,59 @@ async function bacaBerita(sb, id) {
   const crumb = $('#berita-crumb');
   crumb.innerHTML = '<a href="berita.html">Berita</a>';
   const el = $('#berita-detail');
-  const { data, error } = await sb.from('berita').select('*').eq('id', id).maybeSingle();
-  if (error || !data) {
-    el.innerHTML = '<h1>Berita tidak ditemukan</h1><p class="lead">Berita ini tidak ada atau belum diterbitkan.</p>';
-    $('#berita-share').hidden = true;
+  const { data: b, error } = await sb.from('berita').select('*').eq('id', id).maybeSingle();
+  if (error || !b) {
+    el.innerHTML = '<h1>Berita tidak ditemukan</h1><p class="lead">Berita ini tidak ada atau belum diterbitkan.</p><a class="more" href="berita.html">← Semua berita</a>';
     return;
   }
-  document.title = `${data.judul} – BUM Desa Bahtera Nusantara`;
-  crumb.innerHTML = `<a href="berita.html">Berita</a> / ${esc(ringkas(data.judul, 60))}`;
-  const foto = safeUrl(data.foto_url);
-  el.innerHTML = `<time>${esc(tanggalID(data.tanggal))}</time><h1>${esc(data.judul)}</h1>
-    ${foto ? `<img class="cover" src="${esc(foto)}" alt="">` : ''}${paragraf(data.isi)}`;
-  const tautan = `${location.origin}${location.pathname}?id=${encodeURIComponent(id)}`;
-  $('#berita-share').href = `https://wa.me/?text=${encodeURIComponent(`${data.judul}\n${tautan}`)}`;
+  document.title = `${b.judul} – BUM Desa Bahtera Nusantara`;
+  const linkRubrik = b.kategori ? `<a href="berita.html?kategori=${encodeURIComponent(b.kategori)}">${esc(b.kategori)}</a>` : '';
+  crumb.innerHTML = `<a href="berita.html">Berita</a>${linkRubrik ? ` / ${linkRubrik}` : ''}`;
 
-  const lain = await sb.from('berita').select('id,judul,isi,tanggal,foto_url').eq('terbit', true).neq('id', id)
-    .order('tanggal', { ascending: false }).order('dibuat', { ascending: false }).limit(3);
+  const tautan = `${location.origin}${location.pathname}?id=${encodeURIComponent(b.id)}`;
+  const foto = safeUrl(b.foto_url);
+  const kata = String(b.isi || '').trim().split(/\s+/).filter(Boolean).length;
+  const menit = Math.max(1, Math.round(kata / 200));
+  const byline = [b.penulis ? `Penulis: <b>${esc(b.penulis)}</b>` : '', b.editor ? `Editor: <b>${esc(b.editor)}</b>` : ''].filter(Boolean).join('<span class="sep">·</span>');
+  const waktu = [hariTanggal(b.tanggal), jamWIB(b.jam)].filter(Boolean).join(' | ');
+
+  // Paragraf isi; paragraf pertama diawali dateline, mis. "KARANG BAHAGIA –"
+  const para = String(b.isi || '').split(/\n\s*\n/).map(t => t.trim()).filter(Boolean).map(t => esc(t).replace(/\n/g, '<br>'));
+  if (para.length && b.lokasi) para[0] = `<strong class="dateline">${esc(b.lokasi.toUpperCase())} –</strong> ${para[0]}`;
+  const tags = (Array.isArray(b.tag) ? b.tag : []).map(t => String(t).trim()).filter(Boolean);
+  const keterangan = [b.foto_keterangan ? esc(b.foto_keterangan) : '', b.foto_kredit ? `<span class="kredit">(Foto: ${esc(b.foto_kredit)})</span>` : ''].filter(Boolean).join(' ');
+
+  el.innerHTML = `
+    ${linkRubrik ? `<p class="rubrik-atas">${linkRubrik}</p>` : ''}
+    <h1>${esc(b.judul)}</h1>
+    ${b.ringkasan ? `<p class="teras">${esc(b.ringkasan)}</p>` : ''}
+    <div class="byline">
+      ${byline ? `<p>${byline}</p>` : ''}
+      <p><time datetime="${esc(b.tanggal)}${b.jam ? 'T' + esc(String(b.jam).slice(0, 5)) : ''}">${esc(waktu)}</time><span class="sep">·</span>${menit} menit baca</p>
+    </div>
+    ${bagiBerita(b.judul, tautan)}
+    ${foto ? `<figure class="foto-utama"><img src="${esc(foto)}" alt="${esc(b.foto_keterangan || b.judul)}">${keterangan ? `<figcaption>${keterangan}</figcaption>` : ''}</figure>` : ''}
+    <div class="isi-berita">${para.length ? para.map(t => `<p>${t}</p>`).join('') : `<p>${esc(b.ringkasan || '')}</p>`}</div>
+    ${tags.length ? `<p class="tags"><span>Tag:</span> ${tags.map(t => `<a href="berita.html?tag=${encodeURIComponent(t)}">#${esc(t)}</a>`).join(' ')}</p>` : ''}
+    ${bagiBerita(b.judul, tautan)}
+    <a class="more" href="berita.html">← Semua berita</a>`;
+
+  el.addEventListener('click', async e => {
+    const tombol = e.target.closest('.bagi-salin');
+    if (!tombol) return;
+    try { await navigator.clipboard.writeText(tombol.dataset.url); }
+    catch { window.prompt('Salin tautan berita ini:', tombol.dataset.url); return; }
+    const label = tombol.querySelector('span');
+    label.textContent = 'Tautan disalin';
+    setTimeout(() => { label.textContent = 'Salin tautan'; }, 2000);
+  });
+
+  // Baca juga: utamakan rubrik yang sama
+  const lain = await sb.from('berita').select('*').eq('terbit', true).neq('id', b.id)
+    .order('tanggal', { ascending: false }).order('dibuat', { ascending: false }).limit(8);
   if (!lain.error && lain.data?.length) {
-    $('#berita-lain-list').innerHTML = lain.data.map(kartuBerita).join('');
+    const urut = [...lain.data].sort((x, y) => (y.kategori === b.kategori && b.kategori ? 1 : 0) - (x.kategori === b.kategori && b.kategori ? 1 : 0));
+    $('#berita-lain-list').innerHTML = urut.slice(0, 3).map(barisBerita).join('');
     $('#berita-lain').hidden = false;
   }
 }

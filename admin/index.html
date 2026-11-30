@@ -93,12 +93,35 @@
       <div class="grid-admin">
         <form id="f-berita" class="panel form">
           <h2 id="berita-title">Tulis berita baru</h2>
+          <p class="err" id="b-err"></p>
           <input type="hidden" id="b-id">
-          <label>Judul<input id="b-judul" required maxlength="160"></label>
-          <label>Tanggal<input type="date" id="b-tanggal" required></label>
-          <label>Isi berita<textarea id="b-isi" rows="9" placeholder="Pisahkan paragraf dengan baris kosong."></textarea></label>
-          <label>Foto sampul<input type="file" id="b-foto" accept="image/*"></label>
+          <div class="row wrap-row">
+            <label class="grow">Rubrik<input id="b-kategori" list="dl-rubrik" maxlength="40" placeholder="mis. Kegiatan"></label>
+            <label>Tanggal<input type="date" id="b-tanggal" required></label>
+            <label>Jam (WIB)<input type="time" id="b-jam"></label>
+          </div>
+          <datalist id="dl-rubrik">
+            <option value="Kegiatan"></option><option value="Unit Usaha"></option><option value="Perikanan"></option>
+            <option value="Pengumuman"></option><option value="Kemitraan"></option><option value="Pelatihan"></option><option value="Desa"></option>
+          </datalist>
+          <label>Judul<input id="b-judul" required maxlength="160" placeholder="mis. BUM Desa Panen Perdana Nila di Empang Kepuh"></label>
+          <label>Lead / teras berita
+            <textarea id="b-ringkasan" rows="3" maxlength="400" placeholder="Satu-dua kalimat inti berita: apa, siapa, kapan, di mana, mengapa, bagaimana."></textarea>
+          </label>
+          <div class="row wrap-row">
+            <label class="grow">Lokasi (dateline)<input id="b-lokasi" maxlength="60" placeholder="Karang Bahagia"></label>
+            <label class="grow">Penulis<input id="b-penulis" maxlength="80" placeholder="Nama penulis"></label>
+            <label class="grow">Editor<input id="b-editor" maxlength="80" placeholder="Nama editor (opsional)"></label>
+          </div>
+          <label>Isi berita<textarea id="b-isi" rows="12" placeholder="Pisahkan paragraf dengan baris kosong. Lokasi otomatis ditulis di awal paragraf pertama, mis. KARANG BAHAGIA –"></textarea></label>
+          <label>Foto utama<input type="file" id="b-foto" accept="image/*"></label>
           <div class="preview" id="b-preview"></div>
+          <label class="check" id="b-hapusfoto-wrap" hidden><input type="checkbox" id="b-hapusfoto"> Hapus foto</label>
+          <div class="row wrap-row">
+            <label class="grow">Keterangan foto<input id="b-fotoket" maxlength="200" placeholder="mis. Pengurus BUM Desa saat panen di Empang Kepuh."></label>
+            <label class="grow">Sumber foto<input id="b-fotokredit" maxlength="80" placeholder="mis. Dok. BUM Desa"></label>
+          </div>
+          <label>Tag (pisahkan dengan koma)<input id="b-tag" maxlength="200" placeholder="mis. panen, nila, perikanan"></label>
           <label class="check"><input type="checkbox" id="b-terbit" checked> Terbitkan (tampil di website)</label>
           <div class="row">
             <button class="btn" type="submit">Simpan</button>

@@ -52,13 +52,17 @@
   </div>
 </section>
 
-<section id="berita-daftar">
+<section id="berita-daftar" class="portal">
   <div class="wrap">
+    <nav class="rubrik-tabs" id="rubrik-tabs" aria-label="Rubrik berita" hidden></nav>
     <div id="berita-utama"></div>
-    <div class="news" id="berita-semua">
-      <p class="empty">Memuat berita…</p>
+    <div id="berita-terbaru-wrap">
+      <h2 class="portal-judul" id="berita-semua-judul" hidden>Terbaru</h2>
+      <div class="news-list" id="berita-semua">
+        <p class="empty">Memuat berita…</p>
+      </div>
+      <div class="muat-lagi"><button class="btn line" type="button" id="berita-lagi" hidden>Muat berita lainnya</button></div>
     </div>
-    <div class="muat-lagi"><button class="btn line" type="button" id="berita-lagi" hidden>Muat berita lainnya</button></div>
   </div>
 </section>
 
@@ -67,17 +71,13 @@
     <article class="artikel" id="berita-detail">
       <p class="lead">Memuat berita…</p>
     </article>
-    <div class="artikel bagikan">
-      <a class="btn wa" id="berita-share" href="#" target="_blank" rel="noopener"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 1-13.5 7.8L3 21l1.2-4.5A9 9 0 1 1 21 12z"/></svg>Bagikan lewat WhatsApp</a>
-      <a class="more" href="berita.html">← Semua berita</a>
-    </div>
   </div>
 </section>
 
 <section class="bg-paper" id="berita-lain" hidden>
   <div class="wrap">
-    <div class="section-head"><h2>Berita lainnya</h2><a class="more" href="berita.html">Semua berita</a></div>
-    <div class="news" id="berita-lain-list"></div>
+    <div class="section-head"><h2>Baca juga</h2><a class="more" href="berita.html">Semua berita</a></div>
+    <div class="news-list" id="berita-lain-list"></div>
   </div>
 </section>
 </main>
