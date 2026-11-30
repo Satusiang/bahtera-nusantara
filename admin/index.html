@@ -114,12 +114,12 @@
             <label class="grow">Editor<input id="b-editor" maxlength="80" placeholder="Nama editor (opsional)"></label>
           </div>
           <label>Isi berita<textarea id="b-isi" rows="12" placeholder="Pisahkan paragraf dengan baris kosong. Lokasi otomatis ditulis di awal paragraf pertama, mis. KARANG BAHAGIA –"></textarea></label>
-          <label>Foto utama<input type="file" id="b-foto" accept="image/*"></label>
-          <div class="preview" id="b-preview"></div>
-          <label class="check" id="b-hapusfoto-wrap" hidden><input type="checkbox" id="b-hapusfoto"> Hapus foto</label>
-          <div class="row wrap-row">
-            <label class="grow">Keterangan foto<input id="b-fotoket" maxlength="200" placeholder="mis. Pengurus BUM Desa saat panen di Empang Kepuh."></label>
-            <label class="grow">Sumber foto<input id="b-fotokredit" maxlength="80" placeholder="mis. Dok. BUM Desa"></label>
+          <div class="foto-kelola">
+            <div class="wadah-head"><b>Foto berita</b><span class="muted" id="b-foto-jumlah"></span></div>
+            <p class="muted">Foto pertama menjadi foto utama (sampul). Foto lainnya tampil sebagai galeri di bawah isi berita. Bisa memilih beberapa foto sekaligus (maks 20).</p>
+            <div id="b-foto-list" class="foto-list"></div>
+            <label class="btn alt small foto-tambah">+ Tambah foto<input type="file" id="b-foto" accept="image/*" multiple></label>
+            <label>Sumber foto<input id="b-fotokredit" maxlength="80" placeholder="mis. Dok. BUM Desa"></label>
           </div>
           <label>Tag (pisahkan dengan koma)<input id="b-tag" maxlength="200" placeholder="mis. panen, nila, perikanan"></label>
           <label class="check"><input type="checkbox" id="b-terbit" checked> Terbitkan (tampil di website)</label>

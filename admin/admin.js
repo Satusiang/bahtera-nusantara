@@ -139,6 +139,54 @@ let beritaPortal = true; // kolom rubrik/lead/penulis/... sudah ada di database
 const ingatPenulis = () => { try { return localStorage.getItem('bumdes-penulis') || ''; } catch { return ''; } };
 const simpanPenulis = v => { try { localStorage.setItem('bumdes-penulis', v); } catch { /* abaikan */ } };
 const keTag = t => t.split(',').map(x => x.trim().replace(/^#/, '')).filter(Boolean).slice(0, 12);
+const MAKS_FOTO_BERITA = 20;
+let beritaFotoLain = true;   // kolom foto_lain sudah ada di database
+let fotoBerita = [];         // [{ url, file, pratinjau, ket }] — foto pertama = foto utama
+let fotoAwal = [];           // url foto saat mulai mengedit (untuk menghapus yang dibuang)
+
+function gambarFotoBerita() {
+  const el = $('#b-foto-list');
+  $('#b-foto-jumlah').textContent = fotoBerita.length ? `· ${fotoBerita.length} foto` : '';
+  el.innerHTML = fotoBerita.length ? fotoBerita.map((f, i) => `
+    <div class="foto-item">
+      <img src="${esc(f.pratinjau || safeUrl(f.url))}" alt="">
+      <div class="fi-body">
+        <div class="fi-atas">${i === 0 ? '<span class="badge on">Foto utama</span>' : `Foto ${i + 1}`}${f.file ? ' · belum diunggah' : ''}</div>
+        <input type="text" data-i="${i}" value="${esc(f.ket)}" maxlength="200" placeholder="Keterangan foto, mis. Warga ikut memanen nila." aria-label="Keterangan foto ${i + 1}">
+        <div class="fi-acts">
+          <button type="button" data-aksi="naik" data-i="${i}" ${i === 0 ? 'disabled' : ''} aria-label="Pindah ke atas">↑</button>
+          <button type="button" data-aksi="turun" data-i="${i}" ${i === fotoBerita.length - 1 ? 'disabled' : ''} aria-label="Pindah ke bawah">↓</button>
+          ${i ? `<button type="button" data-aksi="utama" data-i="${i}">Jadikan utama</button>` : ''}
+          <button type="button" class="hapus" data-aksi="hapus" data-i="${i}">Hapus</button>
+        </div>
+      </div>
+    </div>`).join('') : '<p class="empty">Belum ada foto.</p>';
+}
+$('#b-foto-list').addEventListener('input', e => {
+  const i = e.target.dataset.i;
+  if (i !== undefined) fotoBerita[+i].ket = e.target.value;
+});
+$('#b-foto-list').addEventListener('click', e => {
+  const t = e.target.closest('button[data-aksi]');
+  if (!t) return;
+  const i = +t.dataset.i;
+  const pindah = (a, b) => { [fotoBerita[a], fotoBerita[b]] = [fotoBerita[b], fotoBerita[a]]; };
+  if (t.dataset.aksi === 'naik' && i > 0) pindah(i, i - 1);
+  if (t.dataset.aksi === 'turun' && i < fotoBerita.length - 1) pindah(i, i + 1);
+  if (t.dataset.aksi === 'utama') fotoBerita.unshift(...fotoBerita.splice(i, 1));
+  if (t.dataset.aksi === 'hapus') fotoBerita.splice(i, 1);
+  gambarFotoBerita();
+});
+$('#b-foto').addEventListener('change', async e => {
+  const input = e.target;
+  let files;
+  try { files = await berkas(input); } catch (err) { toast(err.message, true); return; }
+  const muat = MAKS_FOTO_BERITA - fotoBerita.length;
+  if (files.length > muat) toast(`Maksimal ${MAKS_FOTO_BERITA} foto per berita. ${files.length - Math.max(0, muat)} foto tidak ditambahkan.`, true);
+  files.slice(0, Math.max(0, muat)).forEach(f => fotoBerita.push({ url: '', file: f, pratinjau: URL.createObjectURL(f), ket: '' }));
+  input.value = '';
+  gambarFotoBerita();
+});
 
 function resetBerita() {
   $('#f-berita').reset();
@@ -146,16 +194,20 @@ function resetBerita() {
   $('#b-tanggal').value = today();
   $('#b-lokasi').value = 'Karang Bahagia';
   $('#b-penulis').value = ingatPenulis();
-  $('#b-preview').innerHTML = '';
-  $('#b-hapusfoto-wrap').hidden = true;
+  fotoBerita = [];
+  fotoAwal = [];
+  gambarFotoBerita();
   $('#berita-title').textContent = 'Tulis berita baru';
 }
 async function muatBerita() {
   beritaCache = check(await sb.from('berita').select('*').order('tanggal', { ascending: false }).order('dibuat', { ascending: false }));
   const uji = await sb.from('berita').select('kategori').limit(1);
   beritaPortal = !uji.error;
-  $('#b-err').textContent = beritaPortal ? '' :
-    'Kolom rubrik, lead, penulis, dll. belum ada di database. Jalankan ulang seluruh isi supabase/schema.sql di Supabase (SQL Editor), lalu muat ulang halaman ini. Sementara itu hanya judul, tanggal, isi, dan foto yang tersimpan.';
+  const ujiFoto = await sb.from('berita').select('foto_lain').limit(1);
+  beritaFotoLain = !ujiFoto.error;
+  $('#b-err').textContent = !beritaPortal ?
+    'Kolom rubrik, lead, penulis, dll. belum ada di database. Jalankan ulang seluruh isi supabase/schema.sql di Supabase (SQL Editor), lalu muat ulang halaman ini. Sementara itu hanya judul, tanggal, isi, dan foto yang tersimpan.' :
+    (beritaFotoLain ? '' : 'Kolom foto tambahan belum ada di database. Jalankan ulang seluruh isi supabase/schema.sql di Supabase, lalu muat ulang halaman ini. Sementara itu hanya 1 foto per berita yang bisa disimpan.');
   $('#l-berita').innerHTML = beritaCache.length ? beritaCache.map(b => `
     <div class="item">
       ${safeUrl(b.foto_url) ? `<img src="${esc(b.foto_url)}" alt="">` : '<span class="noimg"></span>'}
@@ -184,14 +236,15 @@ $('#l-berita').addEventListener('click', async e => {
     $('#b-penulis').value = b.penulis || '';
     $('#b-editor').value = b.editor || '';
     $('#b-isi').value = b.isi || '';
-    $('#b-fotoket').value = b.foto_keterangan || '';
     $('#b-fotokredit').value = b.foto_kredit || '';
     $('#b-tag').value = (Array.isArray(b.tag) ? b.tag : []).join(', ');
     $('#b-terbit').checked = b.terbit;
     $('#b-foto').value = '';
-    $('#b-hapusfoto').checked = false;
-    $('#b-hapusfoto-wrap').hidden = !b.foto_url;
-    $('#b-preview').innerHTML = safeUrl(b.foto_url) ? `<img src="${esc(b.foto_url)}" alt="">` : '';
+    fotoBerita = [];
+    if (safeUrl(b.foto_url)) fotoBerita.push({ url: b.foto_url, ket: b.foto_keterangan || '' });
+    (Array.isArray(b.foto_lain) ? b.foto_lain : []).forEach(x => { if (safeUrl(x?.url)) fotoBerita.push({ url: x.url, ket: x.keterangan || '' }); });
+    fotoAwal = fotoBerita.map(f => f.url);
+    gambarFotoBerita();
     $('#berita-title').textContent = 'Edit berita';
     $('#f-berita').scrollIntoView({ behavior: 'smooth' });
   } else if (confirm(`Hapus berita "${b.judul}"?`)) {
@@ -205,7 +258,6 @@ $('#l-berita').addEventListener('click', async e => {
   }
 });
 $('#b-reset').addEventListener('click', resetBerita);
-previewFile($('#b-foto'), $('#b-preview'));
 $('#f-berita').addEventListener('submit', e => {
   e.preventDefault();
   busy(e.submitter || $('#f-berita button[type=submit]'), async () => {
@@ -225,18 +277,29 @@ $('#f-berita').addEventListener('submit', e => {
         penulis: $('#b-penulis').value.trim(),
         editor: $('#b-editor').value.trim(),
         jam: $('#b-jam').value || null,
-        foto_keterangan: $('#b-fotoket').value.trim(),
         foto_kredit: $('#b-fotokredit').value.trim(),
         tag: keTag($('#b-tag').value),
       });
     }
-    const [f] = await berkas($('#b-foto'));
-    let fotoLamaDibuang = false;
-    if (f) { row.foto_url = await unggah(f, 'berita'); fotoLamaDibuang = true; }
-    else if ($('#b-hapusfoto').checked) { row.foto_url = null; fotoLamaDibuang = true; }
+    if (fotoBerita.length > 1 && !beritaFotoLain) throw new Error('Kolom foto tambahan belum ada di database. Jalankan ulang supabase/schema.sql, atau simpan dengan 1 foto saja.');
+    // Unggah foto baru satu per satu (sudah dikecilkan otomatis)
+    const tombol = e.submitter || $('#f-berita button[type=submit]');
+    const baru = fotoBerita.filter(f => f.file);
+    for (let i = 0; i < baru.length; i++) {
+      tombol.textContent = `Mengunggah foto ${i + 1} dari ${baru.length}…`;
+      baru[i].url = await unggah(baru[i].file, 'berita');
+      baru[i].file = null;
+    }
+    tombol.textContent = 'Menyimpan…';
+    const daftar = fotoBerita.map(f => ({ url: f.url, keterangan: (f.ket || '').trim() }));
+    row.foto_url = daftar[0]?.url || null;
+    if (beritaPortal) row.foto_keterangan = daftar[0]?.keterangan || '';
+    if (beritaFotoLain) row.foto_lain = daftar.slice(1);
     if (id) check(await sb.from('berita').update(row).eq('id', id));
     else check(await sb.from('berita').insert(row));
-    if (fotoLamaDibuang && lama?.foto_url) await hapusFile(lama.foto_url);
+    // Hapus dari penyimpanan foto yang dibuang saat mengedit
+    const dipakai = new Set(daftar.map(x => x.url));
+    for (const url of fotoAwal) if (!dipakai.has(url)) await hapusFile(url);
     if (row.penulis) simpanPenulis(row.penulis);
     toast(id ? 'Berita diperbarui' : 'Berita disimpan');
     resetBerita();

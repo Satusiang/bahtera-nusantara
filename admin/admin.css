@@ -88,3 +88,26 @@ code{background:var(--bg);padding:1px 6px;border-radius:6px;font-size:.9em}
 }
 @media (max-width:600px){.item .acts{flex-shrink:1;flex-wrap:wrap}}
 .list > *{min-width:0}  /* judul panjang (dipotong "…") tidak melebarkan daftar di HP */
+
+/* pengelola foto berita */
+.foto-kelola{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:16px 0;display:grid;gap:12px}
+.foto-list{display:grid;gap:10px}
+.foto-item{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;align-items:start;border:1px solid var(--line);border-radius:10px;padding:10px;background:#fff}
+.foto-item img{width:96px;height:72px;object-fit:cover;border-radius:8px;background:var(--bg)}
+.foto-item .fi-body{display:grid;gap:8px;min-width:0}
+.foto-item .fi-atas{display:flex;align-items:center;gap:8px;font-size:.85rem;color:var(--muted)}
+.foto-item input[type=text]{padding:9px 10px;border:1px solid #cfd9e2;border-radius:8px;font:inherit;font-size:.9rem;min-height:0}
+.foto-item .fi-acts{display:flex;flex-wrap:wrap;gap:6px}
+.foto-item .fi-acts button{min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:#fff;font:inherit;font-size:.82rem;font-weight:600;color:var(--navy);cursor:pointer}
+.foto-item .fi-acts button[disabled]{opacity:.4;cursor:default}
+.foto-item .fi-acts .hapus{color:#c0392b}
+.foto-tambah{position:relative;justify-self:start;cursor:pointer}
+.foto-tambah input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+.foto-kelola > *,.foto-list > *,.foto-item input[type=text]{min-width:0}
+.foto-item .badge{white-space:nowrap;margin-left:0}
+.foto-item .fi-atas{flex-wrap:wrap}
+@media (max-width:600px){
+  .foto-item{grid-template-columns:72px minmax(0,1fr);gap:10px;padding:8px}
+  .foto-item img{width:72px;height:56px}
+  .foto-item .fi-acts button{min-height:34px;padding:0 10px}
+}

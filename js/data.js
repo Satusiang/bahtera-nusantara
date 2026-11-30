@@ -40,7 +40,8 @@ function kartuBerita(b) {
 // Baris berita (daftar Terbaru & Baca juga): foto kecil di kiri
 function barisBerita(b) {
   const foto = safeUrl(b.foto_url);
-  const meta = [hariTanggal(b.tanggal), jamWIB(b.jam), b.penulis].filter(Boolean).join(' · ');
+  const nFoto = (safeUrl(b.foto_url) ? 1 : 0) + (Array.isArray(b.foto_lain) ? b.foto_lain.length : 0);
+  const meta = [hariTanggal(b.tanggal), jamWIB(b.jam), b.penulis, nFoto > 1 ? `${nFoto} foto` : ''].filter(Boolean).join(' · ');
   return `<article class="news-row"><a href="${urlBerita(b.id)}">
     <div class="nr-foto${foto ? '' : ' kosong'}">${fotoBerita(b)}</div>
     <div class="nr-txt">${rubrikLabel(b)}<h3>${esc(b.judul)}</h3><p>${esc(leadBerita(b, 160))}</p><span class="nr-meta">${esc(meta)}</span></div>
@@ -251,6 +252,64 @@ function bagiBerita(judul, tautan) {
   </div>`;
 }
 
+// Penampil foto layar penuh: tombol ‹ ›, panah keyboard, Esc, dan usap di HP
+function bukaPenampil(fotos, mulai = 0, kredit = '') {
+  if (!fotos.length) return;
+  let i = mulai;
+  let lb = document.getElementById('penampil');
+  if (!lb) {
+    lb = document.createElement('div');
+    lb.id = 'penampil';
+    lb.className = 'penampil';
+    lb.setAttribute('role', 'dialog');
+    lb.setAttribute('aria-modal', 'true');
+    lb.setAttribute('aria-label', 'Penampil foto');
+    lb.innerHTML = `<button type="button" class="pn-tutup" aria-label="Tutup">×</button>
+      <button type="button" class="pn-geser pn-kiri" aria-label="Foto sebelumnya">‹</button>
+      <figure><img alt=""><figcaption><span class="pn-ket"></span><span class="pn-no"></span></figcaption></figure>
+      <button type="button" class="pn-geser pn-kanan" aria-label="Foto berikutnya">›</button>`;
+    document.body.appendChild(lb);
+    // Pendengar dipasang sekali; aksinya mengikuti foto yang sedang dibuka (lb._geser / lb._tutup)
+    lb.addEventListener('click', e => {
+      if (e.target.closest('.pn-kiri')) lb._geser(-1);
+      else if (e.target.closest('.pn-kanan')) lb._geser(1);
+      else if (e.target.closest('.pn-tutup') || e.target === lb) lb._tutup();
+    });
+    let x0 = null;
+    lb.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
+    lb.addEventListener('touchend', e => {
+      if (x0 === null) return;
+      const dx = e.changedTouches[0].clientX - x0; x0 = null;
+      if (Math.abs(dx) > 50) lb._geser(dx < 0 ? 1 : -1);
+    });
+  }
+  const img = lb.querySelector('img'), ket = lb.querySelector('.pn-ket'), no = lb.querySelector('.pn-no');
+  const tampil = () => {
+    const f = fotos[i];
+    img.src = f.url; img.alt = f.ket || '';
+    ket.textContent = [f.ket, kredit ? `(Foto: ${kredit})` : ''].filter(Boolean).join(' ');
+    no.textContent = fotos.length > 1 ? `${i + 1} / ${fotos.length}` : '';
+    lb.querySelectorAll('.pn-geser').forEach(bt => { bt.hidden = fotos.length < 2; });
+  };
+  const geser = d => { i = (i + d + fotos.length) % fotos.length; tampil(); };
+  const sebelumFokus = document.activeElement;
+  const tutup = () => {
+    lb.classList.remove('on'); document.body.style.overflow = '';
+    document.removeEventListener('keydown', tombol); sebelumFokus?.focus?.();
+  };
+  const tombol = e => {
+    if (e.key === 'Escape') tutup();
+    if (e.key === 'ArrowRight') geser(1);
+    if (e.key === 'ArrowLeft') geser(-1);
+  };
+  lb._geser = geser;
+  lb._tutup = tutup;
+  document.addEventListener('keydown', tombol);
+  tampil();
+  lb.classList.add('on'); document.body.style.overflow = 'hidden';
+  lb.querySelector('.pn-tutup').focus();
+}
+
 async function bacaBerita(sb, id) {
   $('#berita-daftar').hidden = true;
   $('#berita-baca').hidden = false;
@@ -281,6 +340,19 @@ async function bacaBerita(sb, id) {
   if (para.length && b.lokasi) para[0] = `<strong class="dateline">${esc(b.lokasi.toUpperCase())} –</strong> ${para[0]}`;
   const tags = (Array.isArray(b.tag) ? b.tag : []).map(t => String(t).trim()).filter(Boolean);
   const keterangan = [b.foto_keterangan ? esc(b.foto_keterangan) : '', b.foto_kredit ? `<span class="kredit">(Foto: ${esc(b.foto_kredit)})</span>` : ''].filter(Boolean).join(' ');
+  // Semua foto: utama + tambahan (dipakai galeri & penampil foto)
+  const semuaFoto = [];
+  if (foto) semuaFoto.push({ url: foto, ket: b.foto_keterangan || '' });
+  (Array.isArray(b.foto_lain) ? b.foto_lain : []).forEach(x => { const u = safeUrl(x?.url); if (u) semuaFoto.push({ url: u, ket: x.keterangan || '' }); });
+  const galeri = semuaFoto.length > 1 ? `
+    <section class="galeri-berita" aria-label="Galeri foto">
+      <h2>Galeri foto <small>${semuaFoto.length} foto</small></h2>
+      <div class="gb-grid">${semuaFoto.map((f, i) => `
+        <button type="button" class="gb-item" data-foto="${i}" aria-label="Perbesar foto ${i + 1}${f.ket ? ': ' + esc(f.ket) : ''}">
+          <img src="${esc(f.url)}" alt="${esc(f.ket)}" loading="lazy">
+        </button>`).join('')}</div>
+      ${b.foto_kredit ? `<p class="gb-kredit">Foto: ${esc(b.foto_kredit)}</p>` : ''}
+    </section>` : '';
 
   el.innerHTML = `
     ${linkRubrik ? `<p class="rubrik-atas">${linkRubrik}</p>` : ''}
@@ -291,12 +363,17 @@ async function bacaBerita(sb, id) {
       <p><time datetime="${esc(b.tanggal)}${b.jam ? 'T' + esc(String(b.jam).slice(0, 5)) : ''}">${esc(waktu)}</time><span class="sep">·</span>${menit} menit baca</p>
     </div>
     ${bagiBerita(b.judul, tautan)}
-    ${foto ? `<figure class="foto-utama"><img src="${esc(foto)}" alt="${esc(b.foto_keterangan || b.judul)}">${keterangan ? `<figcaption>${keterangan}</figcaption>` : ''}</figure>` : ''}
+    ${foto ? `<figure class="foto-utama"><button type="button" class="fu-perbesar" data-foto="0" aria-label="Perbesar foto"><img src="${esc(foto)}" alt="${esc(b.foto_keterangan || b.judul)}"></button>${keterangan ? `<figcaption>${keterangan}</figcaption>` : ''}</figure>` : ''}
     <div class="isi-berita">${para.length ? para.map(t => `<p>${t}</p>`).join('') : `<p>${esc(b.ringkasan || '')}</p>`}</div>
+    ${galeri}
     ${tags.length ? `<p class="tags"><span>Tag:</span> ${tags.map(t => `<a href="berita.html?tag=${encodeURIComponent(t)}">#${esc(t)}</a>`).join(' ')}</p>` : ''}
     ${bagiBerita(b.judul, tautan)}
     <a class="more" href="berita.html">← Semua berita</a>`;
 
+  el.addEventListener('click', e => {
+    const t = e.target.closest('[data-foto]');
+    if (t) bukaPenampil(semuaFoto, +t.dataset.foto, b.foto_kredit);
+  });
   el.addEventListener('click', async e => {
     const tombol = e.target.closest('.bagi-salin');
     if (!tombol) return;
