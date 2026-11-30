@@ -427,3 +427,27 @@ table.wadah th{white-space:nowrap}
   .bagi a,.bagi button{width:44px;height:44px;padding:0;justify-content:center}
   .bagi-label{width:100%}
 }
+
+/* ---------- galeri foto berita & penampil ---------- */
+.fu-perbesar{display:block;width:100%;padding:0;border:0;background:none;cursor:zoom-in}
+.galeri-berita{margin:12px 0 8px;padding-top:20px;border-top:1px solid var(--line)}
+.galeri-berita h2{font-size:1.4rem;margin-bottom:14px}
+.galeri-berita h2 small{font-family:var(--sans);font-size:.9rem;font-weight:400;color:var(--muted);margin-left:8px}
+.gb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.gb-item{padding:0;border:0;background:var(--sand);border-radius:var(--radius);overflow:hidden;aspect-ratio:4/3;cursor:zoom-in}
+.gb-item img{width:100%;height:100%;object-fit:cover;transition:transform .2s}
+.gb-item:hover img{transform:scale(1.04)}
+.gb-kredit{font-size:.88rem;color:var(--muted);font-style:italic;margin-top:8px}
+.penampil{position:fixed;inset:0;z-index:200;background:rgba(8,16,28,.97);display:none;align-items:center;justify-content:center;padding:56px 12px 24px}
+.penampil.on{display:flex}
+.penampil figure{max-width:min(1100px,100%);display:flex;flex-direction:column;align-items:center;gap:12px}
+.penampil img{max-width:100%;max-height:78vh;border-radius:var(--radius);object-fit:contain}
+.penampil figcaption{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 16px;width:100%;color:#e8eef5;font-size:.95rem}
+.pn-no{color:#9fb4cc;white-space:nowrap}
+.pn-tutup,.pn-geser{position:absolute;border:0;background:rgba(255,255,255,.12);color:#fff;border-radius:999px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.pn-tutup{top:12px;right:12px;width:44px;height:44px;font-size:1.8rem;line-height:1}
+.pn-geser{top:50%;transform:translateY(-50%);width:48px;height:64px;font-size:2.2rem}
+.pn-kiri{left:8px}.pn-kanan{right:8px}
+.pn-tutup:hover,.pn-geser:hover{background:rgba(255,255,255,.24)}
+.pn-geser[hidden]{display:none}
+@media (max-width:600px){.pn-geser{width:40px;height:52px;background:rgba(255,255,255,.08)}.gb-grid{grid-template-columns:repeat(3,1fr);gap:6px}}

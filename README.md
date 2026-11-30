@@ -33,7 +33,8 @@ Selama Supabase belum diisi di `js/config.js`, website menampilkan isi bawaan di
 ## Berita (format portal)
 Daftar berita: tab rubrik, headline (1 utama + 3 samping), daftar Terbaru, filter `?kategori=` dan `?tag=`.
 Halaman artikel: rubrik, judul, lead, penulis/editor, hari-tanggal-jam WIB, lama baca, foto dengan keterangan & sumber, dateline (mis. **KARANG BAHAGIA –**), tag, tombol bagikan (WhatsApp, Facebook, X, salin tautan), dan Baca juga.
-Diisi di admin, tab **Berita**. Memakai kolom `berita.kategori`, `ringkasan`, `penulis`, `editor`, `lokasi`, `jam`, `foto_keterangan`, `foto_kredit`, `tag`: **jalankan ulang `supabase/schema.sql`** sebelum dipakai.
+Satu berita bisa punya banyak foto (maks 20): foto pertama menjadi foto utama, sisanya tampil sebagai galeri yang bisa diperbesar dan digeser.
+Diisi di admin, tab **Berita**. Memakai kolom `berita.kategori`, `ringkasan`, `penulis`, `editor`, `lokasi`, `jam`, `foto_keterangan`, `foto_kredit`, `tag`, `foto_lain`: **jalankan ulang `supabase/schema.sql`** sebelum dipakai.
 
 ## Transparansi: legalitas & dokumen
 Halaman Transparansi berisi tiga bagian: **Legalitas & administrasi** (identitas badan usaha + kartu AD/ART, SK, NPWP, NIB, dll.), **Ringkasan keuangan**, dan **Laporan & dokumen**.

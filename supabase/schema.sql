@@ -64,6 +64,7 @@ alter table public.berita add column if not exists jam time;                    
 alter table public.berita add column if not exists foto_keterangan text not null default '';
 alter table public.berita add column if not exists foto_kredit text not null default '';
 alter table public.berita add column if not exists tag text[] not null default '{}';
+alter table public.berita add column if not exists foto_lain jsonb not null default '[]'::jsonb;  -- foto tambahan: [{"url": "...", "keterangan": "..."}]
 
 -- ---------- Galeri ----------
 create table if not exists public.galeri (
