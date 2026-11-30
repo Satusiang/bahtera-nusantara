@@ -124,3 +124,59 @@ export const STATUS_KELAS = { berjalan: 's-run', rintisan: 's-pilot', rencana: '
 export function slug(s) {
   return String(s || '').toLowerCase().normalize('NFKD').replace(/[^\w\s-]/g, '').trim().replace(/[\s_-]+/g, '-').slice(0, 60) || 'unit';
 }
+
+// ---------- media sosial ----------
+const ikon = body => `<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+const ikonIsi = d => `<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="${d}"/></svg>`;
+// nama, pola domain, cara membentuk link dari nama akun, ikon
+export const SOSMED = {
+  instagram: { nama: 'Instagram', host: /(^|\.)instagram\.com$/i, dari: h => `https://www.instagram.com/${h}/`,
+    svg: ikon('<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/>') },
+  facebook: { nama: 'Facebook', host: /(^|\.)(facebook|fb)\.com$/i, dari: h => `https://www.facebook.com/${h}`,
+    svg: ikonIsi('M14 8h3V4h-3a4 4 0 0 0-4 4v2H8v4h2v8h4v-8h3l1-4h-4V8z') },
+  tiktok: { nama: 'TikTok', host: /(^|\.)tiktok\.com$/i, dari: h => `https://www.tiktok.com/@${h}`,
+    svg: ikonIsi('M16.6 3c.4 2.3 1.8 3.8 4.1 4.1v3.1c-1.5.1-2.9-.4-4.1-1.2v6.4A6.2 6.2 0 1 1 10.4 9.3v3.2a3 3 0 1 0 3 3V3h3.2z') },
+  youtube: { nama: 'YouTube', host: /(^|\.)(youtube\.com|youtu\.be)$/i, dari: h => `https://www.youtube.com/@${h}`,
+    svg: ikon('<rect x="2.5" y="5.5" width="19" height="13" rx="4"/><path d="M10 9.5l5 2.5-5 2.5z" fill="currentColor" stroke="none"/>') },
+  x: { nama: 'X (Twitter)', host: /(^|\.)(x|twitter)\.com$/i, dari: h => `https://x.com/${h}`,
+    svg: ikonIsi('M17.7 3H21l-7.2 8.2L22 21h-6.6l-5.2-6.4L4.3 21H1l7.7-8.8L1 3h6.8l4.7 5.8L17.7 3zm-1.2 16h1.8L7.6 4.9H5.7L16.5 19z') },
+  linkedin: { nama: 'LinkedIn', host: /(^|\.)linkedin\.com$/i, dari: h => `https://www.linkedin.com/company/${h}`,
+    svg: ikon('<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 10v7M8 7v.01M12 17v-4a2 2 0 0 1 4 0v4M12 10v7"/>') },
+  whatsapp: { nama: 'Saluran WhatsApp', host: /(^|\.)(whatsapp\.com|wa\.me)$/i, dari: null,
+    svg: ikon('<path d="M21 12a9 9 0 0 1-13.5 7.8L3 21l1.2-4.5A9 9 0 1 1 21 12z"/>') },
+  lainnya: { nama: 'Tautan lain', host: null, dari: null,
+    svg: ikon('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>') },
+};
+
+// Tebak platform dari link (untuk data lama / isian bebas)
+export function platformDari(url) {
+  try {
+    const host = new URL(url).hostname;
+    return Object.keys(SOSMED).find(k => SOSMED[k].host && SOSMED[k].host.test(host)) || 'lainnya';
+  } catch { return 'lainnya'; }
+}
+
+// Isian admin -> link lengkap: terima link penuh, domain tanpa https, atau nama akun (@akun)
+export function linkSosmed(platform, isian) {
+  const t = String(isian || '').trim();
+  if (!t) return '';
+  if (/^https?:\/\//i.test(t)) return safeUrl(t);
+  if (/^[a-z0-9-]+(\.[a-z0-9-]+)+\//i.test(t)) return safeUrl('https://' + t);
+  const akun = t.replace(/^@/, '').replace(/\/+$/, '');
+  const p = SOSMED[platform];
+  return p?.dari && /^[\w.\-]+$/.test(akun) ? p.dari(akun) : '';
+}
+
+// Nama yang ditampilkan: @akun bila bisa dibaca dari link, selain itu nama domain
+export function labelSosmed(url) {
+  try {
+    const u = new URL(url);
+    const seg = u.pathname.split('/').filter(Boolean);
+    const platform = platformDari(url);
+    if (['instagram', 'tiktok', 'x', 'youtube', 'facebook'].includes(platform) && seg.length) {
+      const akun = (seg[0] === 'company' || seg[0] === 'channel' ? seg[1] : seg[0]) || '';
+      if (akun && !['p', 'reel', 'watch', 'profile.php'].includes(akun)) return '@' + akun.replace(/^@/, '');
+    }
+    return u.hostname.replace(/^www\./, '');
+  } catch { return ''; }
+}

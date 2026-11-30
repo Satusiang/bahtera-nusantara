@@ -162,7 +162,8 @@ insert into public.pengaturan (kunci, nilai) values
       'email', 'bumdesabahteranusa@gmail.com',
       'alamat', '',
       'jam', '',
-      'maps_embed', '')),
+      'maps_embed', '',
+      'sosmed', jsonb_build_array(jsonb_build_object('platform', 'instagram', 'url', 'https://www.instagram.com/bahtera.nusantara/')))),
   ('profil', jsonb_build_object(
       'sejarah', 'BUM Desa Bahtera Nusantara didirikan oleh Pemerintah Desa Karang Bahagia melalui Peraturan Desa Nomor 2 Tahun 2025.',
       'visi', '',

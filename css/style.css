@@ -451,3 +451,12 @@ table.wadah th{white-space:nowrap}
 .pn-tutup:hover,.pn-geser:hover{background:rgba(255,255,255,.24)}
 .pn-geser[hidden]{display:none}
 @media (max-width:600px){.pn-geser{width:40px;height:52px;background:rgba(255,255,255,.08)}.gb-grid{grid-template-columns:repeat(3,1fr);gap:6px}}
+
+/* ---------- media sosial ---------- */
+.sosmed{display:flex;flex-wrap:wrap;gap:6px 18px}
+.sosmed-link{display:inline-flex;align-items:center;gap:8px;min-height:40px;text-decoration:none;font-weight:600;overflow-wrap:anywhere}
+.sosmed-link svg{flex-shrink:0}
+.sosmed-link:hover span{text-decoration:underline;text-underline-offset:3px}
+.site-footer .sosmed-link{color:#fff}
+.info .sosmed{margin-top:2px}
+.info .sosmed-link{color:var(--navy)}

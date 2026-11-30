@@ -30,6 +30,11 @@ Selama Supabase belum diisi di `js/config.js`, website menampilkan isi bawaan di
 
 **Setiap kali `schema.sql` diperbarui** (misalnya fitur baru), jalankan ulang seluruh isinya di SQL Editor. File ini aman dijalankan berulang dan tidak menghapus data yang sudah ada.
 
+## Media sosial
+Akun media sosial tampil di footer semua halaman dan di halaman Kontak (klik langsung membuka akunnya di tab baru).
+Diatur di admin, tab **Kontak & Profil** → *Media sosial*: pilih platform (Instagram, Facebook, TikTok, YouTube, X, LinkedIn, Saluran WhatsApp, atau tautan lain), isi link lengkap atau cukup `@namaakun`, urutkan, lalu simpan.
+Disimpan di `pengaturan` (kunci `kontak`, isian `sosmed`); tidak perlu mengubah database. Selama belum diatur, website menampilkan Instagram @bahtera.nusantara.
+
 ## Berita (format portal)
 Daftar berita: tab rubrik, headline (1 utama + 3 samping), daftar Terbaru, filter `?kategori=` dan `?tag=`.
 Halaman artikel: rubrik, judul, lead, penulis/editor, hari-tanggal-jam WIB, lama baca, foto dengan keterangan & sumber, dateline (mis. **KARANG BAHAGIA –**), tag, tombol bagikan (WhatsApp, Facebook, X, salin tautan), dan Baca juga.
