@@ -450,7 +450,16 @@ const tipeBerkas = url => {
 function kartuDokumen(d) {
   const url = safeUrl(d.file_url);
   const tipe = tipeBerkas(url);
+  const isi = tipe === 'Gambar'
+    ? `<img src="${esc(url)}" alt="" loading="lazy">`
+    : tipe === 'PDF'
+      ? `<canvas data-pdf="${esc(url)}" aria-hidden="true"></canvas><span class="dp-status">Memuat pratinjau…</span>`
+      : '<span class="dp-status">Pratinjau tidak tersedia</span>';
+  const pratinjau = url
+    ? `<a class="dok-pratinjau${tipe === 'PDF' ? ' pdf' : ''}" href="${esc(url)}" target="_blank" rel="noopener" aria-label="Buka dokumen ${esc(d.judul)}">${isi}</a>`
+    : '';
   return `<article class="dok-card">
+    ${pratinjau}
     <span class="dok-jenis">${esc(d.jenis || 'Dokumen')}</span>
     <h3>${esc(d.judul)}</h3>
     ${d.nomor ? `<p class="dok-nomor">${esc(d.nomor)}</p>` : ''}
@@ -467,6 +476,55 @@ function barisDokumen(d) {
     ${url ? `<a class="btn" href="${esc(url)}" target="_blank" rel="noopener">Unduh</a>` : ''}</div>`;
 }
 
+// ---------- pratinjau halaman pertama PDF (PDF.js dimuat hanya bila diperlukan) ----------
+const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';
+let pdfjsJanji = null;
+function muatPdfjs() {
+  if (!pdfjsJanji) {
+    pdfjsJanji = import(PDFJS + 'pdf.min.mjs').then(lib => {
+      lib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.mjs';
+      return lib;
+    });
+  }
+  return pdfjsJanji;
+}
+
+async function gambarHalamanPdf(canvas) {
+  const wadah = canvas.closest('.dok-pratinjau');
+  const status = wadah.querySelector('.dp-status');
+  try {
+    const lib = await muatPdfjs();
+    const pdf = await lib.getDocument({ url: canvas.dataset.pdf, disableAutoFetch: true }).promise;
+    const hal = await pdf.getPage(1);
+    const dasar = hal.getViewport({ scale: 1 });
+    const lebar = Math.max(240, wadah.clientWidth) * Math.min(2, window.devicePixelRatio || 1);
+    const vp = hal.getViewport({ scale: lebar / dasar.width });
+    canvas.width = Math.round(vp.width);
+    canvas.height = Math.round(vp.height);
+    await hal.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+    status?.remove();
+    wadah.classList.add('siap');
+    pdf.destroy();
+  } catch (e) {
+    console.warn('Pratinjau PDF gagal', e);
+    canvas.remove();
+    if (status) status.textContent = 'PDF · ketuk untuk membuka';
+    wadah.classList.add('gagal');
+  }
+}
+
+function pratinjauPdf(root) {
+  const daftar = [...root.querySelectorAll('canvas[data-pdf]')];
+  if (!daftar.length) return;
+  if (!('IntersectionObserver' in window)) { daftar.forEach(gambarHalamanPdf); return; }
+  const io = new IntersectionObserver(entri => entri.forEach(en => {
+    if (!en.isIntersecting) return;
+    io.unobserve(en.target);
+    gambarHalamanPdf(en.target);
+  }), { rootMargin: '200px' });
+  daftar.forEach(c => io.observe(c));
+}
+
 async function muatDokumen(sb) {
   const daftar = $('#dokumen-list');
   const legal = $('#legal-list');
@@ -476,7 +534,10 @@ async function muatDokumen(sb) {
   const kelompok = d => d.kategori || 'keuangan';
   const legalitas = data.filter(d => kelompok(d) === 'legalitas');
   const lainnya = data.filter(d => kelompok(d) !== 'legalitas');
-  if (legal && legalitas.length) legal.innerHTML = legalitas.map(kartuDokumen).join('');
+  if (legal && legalitas.length) {
+    legal.innerHTML = legalitas.map(kartuDokumen).join('');
+    pratinjauPdf(legal);
+  }
   if (daftar && lainnya.length) daftar.innerHTML = lainnya.map(barisDokumen).join('');
 }
 
