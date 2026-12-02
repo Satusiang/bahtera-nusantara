@@ -33,7 +33,7 @@ Selama Supabase belum diisi di `js/config.js`, website menampilkan isi bawaan di
 ## Surat keluar (admin)
 Tab **✉️ Surat** di admin untuk membuat surat resmi BUM Desa: Undangan, Permohonan, Pemberitahuan, Surat Tugas, Surat Keterangan, dan Umum (masing-masing dengan contoh isi).
 - Nomor otomatis berurutan per tahun: `urut/kode jenis/kode instansi/bulan romawi/tahun`, mis. `001/UND/BUMDES-BN/XII/2026` (bisa diubah).
-- Kop surat (logo, nama, alamat, lalu WhatsApp · Email · Website dalam satu baris yang otomatis mengecil bila perlu; website — default `www.bahteranusantara.web.id`, bisa diubah di "Pengaturan nomor, kop & penanda tangan bawaan"), pratinjau A4, tombol **Cetak / Simpan PDF**, kolom "Mengetahui" opsional, tembusan.
+- Kop surat (logo, nama, alamat, lalu "WA nomor, email, website" dalam satu baris yang otomatis mengecil bila perlu; website — default `www.bahteranusantara.web.id`, bisa diubah di "Pengaturan nomor, kop & penanda tangan bawaan"), pratinjau A4, tombol **Cetak / Simpan PDF**, kolom "Mengetahui" opsional, tembusan.
 - Arsip surat keluar: cari, edit, cetak ulang, duplikat, hapus. Tabel `surat` **hanya bisa dibaca admin** (tidak publik).
 - Tanda tangan & stempel dibubuhkan basah setelah dicetak; file tanda tangan sengaja tidak disimpan di website.
 - Perlu tabel `surat`: **jalankan ulang `supabase/schema.sql`**. Sebelum itu surat tetap bisa dibuat & dicetak, tetapi belum bisa disimpan ke arsip.
