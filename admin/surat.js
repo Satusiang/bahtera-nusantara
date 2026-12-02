@@ -45,6 +45,7 @@ const BAWAAN = {
   kode: 'BUMDES-BN', tempat: 'Karang Bahagia',
   ttd_nama: 'Johandi', ttd_jabatan: 'Direktur',
   mengetahui_nama: 'Caum', mengetahui_jabatan: 'Kepala Desa Karang Bahagia',
+  website: 'www.bahteranusantara.web.id',
 };
 
 const pad3 = n => String(n).padStart(3, '0');
@@ -98,7 +99,8 @@ export function suratHTML(d, kop, { cetak = false } = {}) {
         <div class="t2">BAHTERA NUSANTARA</div>
         <div class="t3">Desa Karang Bahagia, Kecamatan Karang Bahagia, Kabupaten Bekasi</div>
         <div class="t4">${esc(kop.alamat)}</div>
-        <div class="t4">${esc(kop.kontak)}</div>
+        <div class="t4">${String(kop.kontak || '').split(' · ').map(x => `<span class="nw">${esc(x)}</span>`).join(' · ')}</div>
+        ${kop.web ? `<div class="t4">${esc(kop.web)}</div>` : ''}
       </div>
     </div>`;
   if (j.bentuk === 'judul') {
@@ -135,6 +137,7 @@ body{font-family:"Times New Roman",Times,"Liberation Serif","Noto Serif",serif;f
 .kop .t2{font-size:19pt;font-weight:bold;letter-spacing:.04em}
 .kop .t3{font-size:11pt}
 .kop .t4{font-size:9.5pt}
+.kop .nw{white-space:nowrap}
 .tgl{text-align:right;margin:22px 0 12px}
 table{border-collapse:collapse}
 td{vertical-align:top;padding:0 6px 0 0}
@@ -171,6 +174,8 @@ export function pasangSurat({ getSb, toast, busy }) {
   let siapDb = true;
   let atur = { ...BAWAAN };
   let kop = { logo: new URL('../assets/logo.png', location.href).href, alamat: '', kontak: '' };
+  // Website di kop surat berasal dari pengaturan 'surat' (bisa diubah admin)
+  const kopSurat = () => ({ ...kop, web: atur.website ? `Website: ${atur.website}` : '' });
   let arsip = [];
   let nomorOtomatis = true;
   let jenisSebelum = 'undangan';
@@ -202,7 +207,7 @@ export function pasangSurat({ getSb, toast, busy }) {
   const pratinjau = () => {
     clearTimeout(tunda);
     tunda = setTimeout(() => {
-      frame.srcdoc = suratHTML(nilai(), kop);
+      frame.srcdoc = suratHTML(nilai(), kopSurat());
     }, 120);
   };
   const skala = () => {
@@ -304,7 +309,7 @@ export function pasangSurat({ getSb, toast, busy }) {
     const w = window.open('', '_blank');
     if (!w) { toast('Jendela cetak diblokir browser. Izinkan pop-up untuk halaman admin ini.', true); return; }
     w.document.open();
-    w.document.write(suratHTML(data, kop, { cetak: true }));
+    w.document.write(suratHTML(data, kopSurat(), { cetak: true }));
     w.document.close();
   }
 
@@ -406,11 +411,12 @@ export function pasangSurat({ getSb, toast, busy }) {
         tempat: $('#sa-tempat').value.trim() || BAWAAN.tempat,
         ttd_nama: $('#sa-ttd-nama').value.trim(), ttd_jabatan: $('#sa-ttd-jabatan').value.trim(),
         mengetahui_nama: $('#sa-mt-nama').value.trim(), mengetahui_jabatan: $('#sa-mt-jabatan').value.trim(),
+        website: $('#sa-website').value.trim().replace(/^https?:\/\//i, '').replace(/\/$/, ''),
       };
       const { error } = await getSb().from('pengaturan').upsert([{ kunci: 'surat', nilai: atur, diperbarui: new Date().toISOString() }]);
       if (error) throw new Error(error.message);
       toast('Pengaturan surat disimpan');
-      if (!$('#sr-id').value) resetSurat($('#sr-jenis').value);
+      if (!$('#sr-id').value) resetSurat($('#sr-jenis').value); else pratinjau();
     });
   });
 
@@ -427,7 +433,7 @@ export function pasangSurat({ getSb, toast, busy }) {
         const blob = await (await fetch(kop.logo)).blob();
         kop.logo = await new Promise((ok, gagal) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = gagal; r.readAsDataURL(blob); });
       } catch { /* tetap pakai alamat logo biasa */ }
-      $('#sa-kode').value = atur.kode; $('#sa-tempat').value = atur.tempat;
+      $('#sa-kode').value = atur.kode; $('#sa-tempat').value = atur.tempat; $('#sa-website').value = atur.website || '';
       $('#sa-ttd-nama').value = atur.ttd_nama; $('#sa-ttd-jabatan').value = atur.ttd_jabatan;
       $('#sa-mt-nama').value = atur.mengetahui_nama; $('#sa-mt-jabatan').value = atur.mengetahui_jabatan;
       await muatArsip();
