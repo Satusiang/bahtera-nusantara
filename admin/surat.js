@@ -99,8 +99,7 @@ export function suratHTML(d, kop, { cetak = false } = {}) {
         <div class="t2">BAHTERA NUSANTARA</div>
         <div class="t3">Desa Karang Bahagia, Kecamatan Karang Bahagia, Kabupaten Bekasi</div>
         <div class="t4">${esc(kop.alamat)}</div>
-        <div class="t4">${String(kop.kontak || '').split(' · ').map(x => `<span class="nw">${esc(x)}</span>`).join(' · ')}</div>
-        ${kop.web ? `<div class="t4">${esc(kop.web)}</div>` : ''}
+        <div class="t4 satu">${String(kop.kontak || '').split(' · ').filter(Boolean).map(x => `<span class="nw">${esc(x)}</span>`).join(' · ')}</div>
       </div>
     </div>`;
   if (j.bentuk === 'judul') {
@@ -131,13 +130,14 @@ body{font-family:"Times New Roman",Times,"Liberation Serif","Noto Serif",serif;f
 .hal{width:210mm;min-height:297mm;margin:${cetak ? '16px auto' : '0'};padding:15mm 20mm 20mm 25mm;background:#fff;${cetak ? 'box-shadow:0 2px 12px rgba(0,0,0,.2);' : ''}}
 .kop{display:flex;align-items:center;gap:16px;padding-bottom:8px;border-bottom:3px solid #000;position:relative}
 .kop::after{content:"";position:absolute;left:0;right:0;bottom:-6px;border-bottom:1px solid #000}
-.kop img{width:96px;height:auto}
-.kop .tk{flex:1;text-align:center;line-height:1.25}
+.kop img{width:96px;height:auto;flex:none}
+.kop .tk{flex:1;min-width:0;text-align:center;line-height:1.25}
 .kop .t1{font-size:12pt;letter-spacing:.06em}
 .kop .t2{font-size:19pt;font-weight:bold;letter-spacing:.04em}
 .kop .t3{font-size:11pt}
 .kop .t4{font-size:9.5pt}
 .kop .nw{white-space:nowrap}
+.kop .satu{white-space:nowrap}
 .tgl{text-align:right;margin:22px 0 12px}
 table{border-collapse:collapse}
 td{vertical-align:top;padding:0 6px 0 0}
@@ -165,6 +165,7 @@ mark{background:${cetak ? 'transparent' : '#fff3a8'};color:inherit}
 </style></head><body>
 ${cetak ? '<div class="bilah"><button class="cetak" onclick="print()">Cetak / Simpan PDF</button><button onclick="close()">Tutup</button></div>' : ''}
 <div class="hal">${tandai(isi)}</div>
+<script>(()=>{const b=document.querySelector('.kop .satu');if(!b)return;let f=9.5;while(b.scrollWidth>b.clientWidth+1&&f>7){f-=.25;b.style.fontSize=f+'pt'}})()</script>
 ${cetak ? '<script>addEventListener("load",()=>Promise.all([...document.images].map(i=>i.complete?0:new Promise(r=>{i.onload=i.onerror=r}))).then(()=>setTimeout(()=>print(),300)))</script>' : ''}
 </body></html>`;
 }
@@ -174,8 +175,8 @@ export function pasangSurat({ getSb, toast, busy }) {
   let siapDb = true;
   let atur = { ...BAWAAN };
   let kop = { logo: new URL('../assets/logo.png', location.href).href, alamat: '', kontak: '' };
-  // Website di kop surat berasal dari pengaturan 'surat' (bisa diubah admin)
-  const kopSurat = () => ({ ...kop, web: atur.website ? `Website: ${atur.website}` : '' });
+  // Baris kontak kop (satu baris): WhatsApp · Email dari pengaturan kontak, Website dari pengaturan 'surat'
+  const kopSurat = () => ({ ...kop, kontak: [kop.kontak, atur.website ? `Website ${atur.website}` : ''].filter(Boolean).join(' · ') });
   let arsip = [];
   let nomorOtomatis = true;
   let jenisSebelum = 'undangan';
