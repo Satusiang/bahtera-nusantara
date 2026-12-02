@@ -124,3 +124,18 @@ code{background:var(--bg);padding:1px 6px;border-radius:6px;font-size:.9em}
 .sosmed-baris .sb-cek.salah{color:#c0392b}
 @media (max-width:600px){.sosmed-baris{grid-template-columns:minmax(0,1fr) auto}.sosmed-baris input{grid-column:1 / -1;grid-row:2}.sosmed-baris .sb-cek{grid-column:1 / -1}}
 .sosmed-baris .sb-acts button[disabled]{opacity:.35;cursor:default}
+
+/* surat keluar */
+.surat-grid{align-items:start}
+.surat-pratinjau{position:sticky;top:12px}
+.sp-bingkai{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:8px;background:#e9e5dc}
+.sp-bingkai iframe{position:absolute;top:0;left:0;width:794px;height:1123px;border:0;transform-origin:0 0;background:#fff}
+.sr-blok{display:grid;gap:14px;border-left:3px solid var(--line);padding-left:12px}
+.sr-sub{color:var(--navy);font-size:.95rem}
+.sr-atur{border-top:1px solid var(--line);padding-top:12px}
+.sr-atur summary{cursor:pointer;font-weight:600;color:var(--navy);min-height:40px;display:flex;align-items:center}
+.sr-atur[open]{display:grid;gap:12px}
+.sr-cari{margin-bottom:12px;padding:10px 12px;border:1px solid #cfd9e2;border-radius:8px;font:inherit;width:100%}
+.sr-catatan{margin-top:12px}
+mark{background:#fff3a8;padding:0 2px}
+@media (max-width:900px){.surat-pratinjau{position:static}}

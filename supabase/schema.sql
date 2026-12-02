@@ -268,5 +268,35 @@ create policy "admin kelola" on public.lokasi for all to authenticated using (pu
 drop policy if exists "admin kelola" on public.wadah;
 create policy "admin kelola" on public.wadah for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
+-- ---------- Surat keluar (khusus admin; TIDAK bisa dibaca publik) ----------
+create table if not exists public.surat (
+  id uuid primary key default gen_random_uuid(),
+  jenis text not null default 'umum',              -- undangan, permohonan, pemberitahuan, tugas, keterangan, umum
+  nomor text not null default '',
+  nomor_urut int,
+  tanggal date not null default current_date,
+  tempat text not null default '',                 -- kota penanda tanggal surat
+  sifat text not null default 'Biasa',
+  lampiran text not null default '-',
+  perihal text not null default '',
+  kepada text not null default '',
+  isi text not null default '',
+  acara jsonb not null default '{}'::jsonb,        -- undangan: {hari_tanggal, waktu, tempat, acara}
+  penutup text not null default '',
+  ttd_nama text not null default '',
+  ttd_jabatan text not null default '',
+  mengetahui_nama text not null default '',
+  mengetahui_jabatan text not null default '',
+  tembusan text not null default '',
+  dibuat timestamptz not null default now(),
+  diubah timestamptz not null default now()
+);
+create index if not exists surat_tanggal_idx on public.surat(tanggal);
+revoke all on public.surat from anon;
+grant select, insert, update, delete on public.surat to authenticated;
+alter table public.surat enable row level security;
+drop policy if exists "admin kelola" on public.surat;
+create policy "admin kelola" on public.surat for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
 -- Segarkan cache skema Data API agar tabel baru langsung dikenali
 notify pgrst, 'reload schema';
