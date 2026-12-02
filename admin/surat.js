@@ -99,7 +99,7 @@ export function suratHTML(d, kop, { cetak = false } = {}) {
         <div class="t2">BAHTERA NUSANTARA</div>
         <div class="t3">Desa Karang Bahagia, Kecamatan Karang Bahagia, Kabupaten Bekasi</div>
         <div class="t4">${esc(kop.alamat)}</div>
-        <div class="t4 satu">${String(kop.kontak || '').split(' · ').filter(Boolean).map(x => `<span class="nw">${esc(x)}</span>`).join(' · ')}</div>
+        <div class="t4 satu">${(kop.kontak || []).filter(Boolean).map(x => `<span class="nw">${esc(x)}</span>`).join(', ')}</div>
       </div>
     </div>`;
   if (j.bentuk === 'judul') {
@@ -174,9 +174,9 @@ ${cetak ? '<script>addEventListener("load",()=>Promise.all([...document.images].
 export function pasangSurat({ getSb, toast, busy }) {
   let siapDb = true;
   let atur = { ...BAWAAN };
-  let kop = { logo: new URL('../assets/logo.png', location.href).href, alamat: '', kontak: '' };
-  // Baris kontak kop (satu baris): WhatsApp · Email dari pengaturan kontak, Website dari pengaturan 'surat'
-  const kopSurat = () => ({ ...kop, kontak: [kop.kontak, atur.website ? `Website ${atur.website}` : ''].filter(Boolean).join(' · ') });
+  let kop = { logo: new URL('../assets/logo.png', location.href).href, alamat: '', kontak: [] };
+  // Baris kontak kop (satu baris, dipisah koma): WA dan email dari pengaturan kontak, website dari pengaturan 'surat'
+  const kopSurat = () => ({ ...kop, kontak: [...kop.kontak, atur.website || ''] });
   let arsip = [];
   let nomorOtomatis = true;
   let jenisSebelum = 'undangan';
@@ -429,7 +429,7 @@ export function pasangSurat({ getSb, toast, busy }) {
       atur = { ...BAWAAN, ...(cfg.surat || {}) };
       const k = cfg.kontak || {};
       const alamat = k.alamat ? (/bekasi/i.test(k.alamat) ? k.alamat : `${k.alamat}, Kab. Bekasi`) : '';
-      kop = { ...kop, alamat: alamat ? `Alamat: ${alamat}` : '', kontak: [k.wa ? `WhatsApp ${waLocal(k.wa)}` : '', k.email ? `Email ${k.email}` : ''].filter(Boolean).join(' · ') };
+      kop = { ...kop, alamat: alamat ? `Alamat: ${alamat}` : '', kontak: [k.wa ? `WA ${waLocal(k.wa)}` : '', k.email || ''] };
       try {
         const blob = await (await fetch(kop.logo)).blob();
         kop.logo = await new Promise((ok, gagal) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = gagal; r.readAsDataURL(blob); });
