@@ -1,4 +1,5 @@
 import { getClient, isConfigured, esc, safeUrl, tanggalID, waLocal, IKON, SOSMED, platformDari, linkSosmed } from '../js/sb.js';
+import { pasangSurat } from './surat.js';
 
 const $ = (s) => document.querySelector(s);
 const BUCKET = 'media';
@@ -1006,6 +1007,9 @@ $('#f-pengaturan').addEventListener('submit', e => {
   });
 });
 
+// ================= SURAT =================
+const surat = pasangSurat({ getSb: () => sb, toast, busy });
+
 // ================= LOGIN =================
 async function masukDasbor(session) {
   $('#who-email').textContent = session.user.email;
@@ -1014,7 +1018,7 @@ async function masukDasbor(session) {
   if (!ok) { show('denied'); return; }
   show('app');
   resetBerita();
-  await Promise.all([muatBerita(), muatGaleri(), muatUnit().then(muatLokasi), muatPengurus(), muatDokumen(), muatTrans(), muatPengaturan()])
+  await Promise.all([muatBerita(), muatGaleri(), muatUnit().then(muatLokasi), muatPengurus(), muatDokumen(), muatTrans(), muatPengaturan(), surat.muat()])
     .catch(e => toast('Gagal memuat data: ' + e.message, true));
 }
 

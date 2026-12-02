@@ -85,6 +85,7 @@
       <button data-tab="lokasi">📍 Lokasi</button>
       <button data-tab="pengurus">👥 Pengurus</button>
       <button data-tab="dokumen">📊 Transparansi</button>
+      <button data-tab="surat">✉️ Surat</button>
       <button data-tab="pengaturan">⚙️ Kontak &amp; Profil</button>
     </div>
 
@@ -335,6 +336,93 @@
           <div id="l-dokumen" class="list"></div>
         </div>
       </div>
+    </div>
+
+    <!-- SURAT -->
+    <div class="tab" id="t-surat" hidden>
+      <p class="err" id="sr-err"></p>
+      <div class="grid-admin surat-grid">
+        <form id="f-surat" class="panel form">
+          <h2 id="surat-title">Buat surat</h2>
+          <input type="hidden" id="sr-id">
+          <div class="row wrap-row">
+            <label class="grow">Jenis surat<select id="sr-jenis"></select></label>
+            <label class="grow">Tanggal surat<input type="date" id="sr-tanggal" required></label>
+          </div>
+          <div class="row wrap-row">
+            <label class="grow">Nomor surat<input id="sr-nomor" required placeholder="001/UND/BUMDES-BN/XII/2026"></label>
+            <button type="button" class="btn alt small" id="sr-nomor-auto">Nomor otomatis</button>
+          </div>
+          <div data-bentuk="surat" class="sr-blok">
+            <div class="row wrap-row">
+              <label>Sifat<select id="sr-sifat"><option>Biasa</option><option>Penting</option><option>Segera</option><option>Rahasia</option></select></label>
+              <label class="grow">Lampiran<input id="sr-lampiran" placeholder="- atau 1 (satu) berkas"></label>
+            </div>
+            <label>Perihal<input id="sr-perihal" maxlength="160"></label>
+            <label>Kepada<textarea id="sr-kepada" rows="3" placeholder="Yth. Bapak/Ibu …&#10;di&#10;Tempat"></textarea></label>
+          </div>
+          <label>Isi surat
+            <textarea id="sr-isi" rows="9"></textarea>
+            <span class="muted" style="font-weight:400">Pisahkan paragraf dengan baris kosong. Baris "Nama : isi" otomatis menjadi tabel rapi. Bagian bertanda <mark>[ … ]</mark> wajib diganti.</span>
+          </label>
+          <div data-bentuk="undangan" class="sr-blok">
+            <b class="sr-sub">Rincian acara</b>
+            <div class="row wrap-row">
+              <label class="grow">Hari, tanggal<input type="date" id="sr-acara-tgl"></label>
+              <label class="grow">Waktu<input id="sr-acara-waktu" placeholder="09.00 WIB s.d. selesai"></label>
+            </div>
+            <label>Tempat<input id="sr-acara-tempat" placeholder="mis. Balai Desa Karang Bahagia"></label>
+            <label>Acara<input id="sr-acara-acara" placeholder="mis. Rapat evaluasi unit usaha"></label>
+          </div>
+          <label>Penutup<textarea id="sr-penutup" rows="3"></textarea></label>
+          <div class="row wrap-row">
+            <label class="grow">Kota/tempat surat<input id="sr-tempat"></label>
+          </div>
+          <div class="row wrap-row">
+            <label class="grow">Penanda tangan<input id="sr-ttd-nama" placeholder="Nama"></label>
+            <label class="grow">Jabatan<input id="sr-ttd-jabatan" placeholder="mis. Direktur"></label>
+          </div>
+          <label class="check"><input type="checkbox" id="sr-mengetahui-on"> Tambahkan "Mengetahui" (mis. Kepala Desa)</label>
+          <div class="row wrap-row" id="sr-mengetahui" hidden>
+            <label class="grow">Nama<input id="sr-mt-nama"></label>
+            <label class="grow">Jabatan<input id="sr-mt-jabatan"></label>
+          </div>
+          <label>Tembusan (satu per baris, opsional)<textarea id="sr-tembusan" rows="2" placeholder="Kepala Desa Karang Bahagia&#10;Arsip"></textarea></label>
+          <div class="row wrap-row">
+            <button class="btn" type="submit">Simpan ke arsip</button>
+            <button class="btn alt" type="button" id="sr-cetak">Cetak / Simpan PDF</button>
+            <button class="btn alt" type="button" id="sr-baru">Surat baru</button>
+          </div>
+          <details class="sr-atur">
+            <summary>Pengaturan nomor &amp; penanda tangan bawaan</summary>
+            <div class="row wrap-row">
+              <label class="grow">Kode instansi (di nomor surat)<input id="sa-kode" placeholder="BUMDES-BN"></label>
+              <label class="grow">Kota/tempat surat<input id="sa-tempat" placeholder="Karang Bahagia"></label>
+            </div>
+            <div class="row wrap-row">
+              <label class="grow">Penanda tangan<input id="sa-ttd-nama"></label>
+              <label class="grow">Jabatan<input id="sa-ttd-jabatan"></label>
+            </div>
+            <div class="row wrap-row">
+              <label class="grow">"Mengetahui" — nama<input id="sa-mt-nama"></label>
+              <label class="grow">Jabatan<input id="sa-mt-jabatan"></label>
+            </div>
+            <p class="muted">Format nomor: <code>urut/kode jenis/kode instansi/bulan romawi/tahun</code>, mis. <code>001/UND/BUMDES-BN/XII/2026</code>. Nomor urut berlanjut sepanjang tahun untuk semua jenis surat.</p>
+            <button type="button" class="btn alt small" id="sr-atur-simpan">Simpan pengaturan</button>
+          </details>
+        </form>
+        <div class="panel surat-pratinjau">
+          <h2>Pratinjau</h2>
+          <p class="muted">Tampilan kertas A4. Bagian berwarna kuning belum diisi (tidak ikut berwarna saat dicetak).</p>
+          <div class="sp-bingkai"><iframe id="sr-frame" title="Pratinjau surat"></iframe></div>
+        </div>
+        <div class="panel span2">
+          <h2>Arsip surat keluar</h2>
+          <input type="search" id="sr-cari" class="sr-cari" placeholder="Cari nomor, perihal, atau tujuan" aria-label="Cari surat">
+          <div id="l-surat" class="list"></div>
+        </div>
+      </div>
+      <p class="muted sr-catatan">Tanda tangan dan stempel dibubuhkan secara basah setelah surat dicetak. File tanda tangan/stempel sengaja tidak disimpan di website agar tidak bisa disalahgunakan.</p>
     </div>
 
     <!-- PENGATURAN -->

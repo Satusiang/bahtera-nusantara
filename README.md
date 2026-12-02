@@ -30,6 +30,14 @@ Selama Supabase belum diisi di `js/config.js`, website menampilkan isi bawaan di
 
 **Setiap kali `schema.sql` diperbarui** (misalnya fitur baru), jalankan ulang seluruh isinya di SQL Editor. File ini aman dijalankan berulang dan tidak menghapus data yang sudah ada.
 
+## Surat keluar (admin)
+Tab **✉️ Surat** di admin untuk membuat surat resmi BUM Desa: Undangan, Permohonan, Pemberitahuan, Surat Tugas, Surat Keterangan, dan Umum (masing-masing dengan contoh isi).
+- Nomor otomatis berurutan per tahun: `urut/kode jenis/kode instansi/bulan romawi/tahun`, mis. `001/UND/BUMDES-BN/XII/2026` (bisa diubah).
+- Kop surat (logo, nama, alamat, kontak), pratinjau A4, tombol **Cetak / Simpan PDF**, kolom "Mengetahui" opsional, tembusan.
+- Arsip surat keluar: cari, edit, cetak ulang, duplikat, hapus. Tabel `surat` **hanya bisa dibaca admin** (tidak publik).
+- Tanda tangan & stempel dibubuhkan basah setelah dicetak; file tanda tangan sengaja tidak disimpan di website.
+- Perlu tabel `surat`: **jalankan ulang `supabase/schema.sql`**. Sebelum itu surat tetap bisa dibuat & dicetak, tetapi belum bisa disimpan ke arsip.
+
 ## Media sosial
 Akun media sosial tampil di footer semua halaman dan di halaman Kontak (klik langsung membuka akunnya di tab baru).
 Diatur di admin, tab **Kontak & Profil** → *Media sosial*: pilih platform (Instagram, Facebook, TikTok, YouTube, X, LinkedIn, Saluran WhatsApp, atau tautan lain), isi link lengkap atau cukup `@namaakun`, urutkan, lalu simpan.
