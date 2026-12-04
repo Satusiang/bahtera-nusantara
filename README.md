@@ -1,91 +1,132 @@
 # Website BUM Desa Bahtera Nusantara
 
-Website resmi BUM Desa Bahtera Nusantara, Desa Karang Bahagia, Kecamatan Karang Bahagia, Kabupaten Bekasi.
+Website resmi **Badan Usaha Milik Desa Bahtera Nusantara**, Desa Karang Bahagia, Kabupaten Bekasi. Warga bisa membaca berita, melihat unit usaha dan lokasinya, serta memeriksa legalitas dan laporan BUM Desa. Pengurus mengelola semua isinya sendiri lewat halaman admin, termasuk membuat surat resmi.
+
+**🌐 Live:** [bahteranusantara.web.id](https://bahteranusantara.web.id)
+
+![Beranda website BUM Desa Bahtera Nusantara](docs/img/beranda.jpg)
+
+---
+
+## Ringkasan proyek
+
+| | |
+|---|---|
+| **Klien** | BUM Desa Bahtera Nusantara (badan usaha milik Desa Karang Bahagia, Kab. Bekasi) |
+| **Masalah** | Informasi BUM Desa tersebar di grup WhatsApp dan sulit diperiksa warga. Belum ada tempat resmi untuk berita, data usaha, dan dokumen legalitas. Anggaran untuk server dan pengembang sangat terbatas. |
+| **Solusi** | Website statis yang cepat di HP, dengan panel admin agar pengurus non-teknis bisa memperbarui isi tanpa bantuan pengembang. |
+| **Biaya operasional** | Rp0 per bulan untuk hosting dan database (paket gratis Cloudflare dan Supabase). Biaya yang ada hanya domain. |
+| **Periode** | November–Desember 2026, dikembangkan bertahap dari permintaan pengurus |
+| **Peran saya** | Analisis kebutuhan bersama pengurus, desain UI/UX, pengembangan frontend dan database, keamanan akses, deployment, dan pendampingan pengurus sebagai admin |
+
+## Fitur
+
+### Untuk warga (publik)
+- **Beranda** dengan profil singkat, angka penting, dan kabar terbaru
+- **Berita bergaya portal**: rubrik, tag, teras berita, dateline, penulis/editor, galeri multi-foto dengan penampil layar penuh (bisa diusap di HP), dan tombol bagikan
+- **Pratinjau tautan berita**: saat dibagikan ke WhatsApp/Facebook, tautan menampilkan judul, kutipan, dan foto berita itu sendiri (lihat [Keputusan teknis](#keputusan-teknis))
+- **Unit usaha**: perikanan, peternakan, pertanian, jasa. Tiap unit punya halaman sendiri berisi lokasi (kolam/kandang/petak), ukuran, metode budidaya, komoditas, estimasi panen (kg dan tanggal), peta Google Maps, dan pengelola
+- **Transparansi**: identitas badan usaha (dasar pendirian, AHU, NPWP), dokumen legalitas (AD/ART, SK, NIB) dengan pratinjau halaman depan PDF atau foto, ringkasan keuangan, dan laporan
+- **Kontak**: tombol WhatsApp di setiap halaman, formulir yang langsung membuka WhatsApp, dan tautan media sosial
+
+### Untuk pengurus (admin)
+- Login aman. Hanya email yang terdaftar sebagai admin yang bisa mengubah data.
+- Kelola berita, galeri, pengurus, unit usaha, lokasi dan wadah, dokumen, kontak, media sosial, dan profil
+- **Unggah foto dari HP**: foto dikecilkan otomatis di browser (maks. 1600 px) sebelum diunggah, sehingga hemat kuota dan penyimpanan
+- **Pembuat surat resmi**: undangan, permohonan, pemberitahuan, surat tugas, dan surat keterangan. Isinya:
+  - kop surat dengan logo
+  - nomor surat otomatis (`001/UND/BUMDES-BN/XII/2026`)
+  - pratinjau A4 langsung
+  - cetak atau simpan PDF
+  - arsip surat keluar yang hanya bisa dilihat admin
+
+| Tampilan HP | Pembuat surat (admin) |
+|---|---|
+| ![Tampilan website di HP](docs/img/tampilan-hp.jpg) | ![Pembuat surat di halaman admin](docs/img/admin-surat.jpg) |
+
+## Galeri
+
+| Berita | Halaman baca berita |
+|---|---|
+| ![Halaman berita](docs/img/berita.jpg) | ![Halaman baca berita](docs/img/berita-baca.jpg) |
+| **Unit usaha** | **Transparansi** |
+| ![Halaman unit usaha](docs/img/unit-usaha.jpg) | ![Halaman transparansi](docs/img/transparansi.jpg) |
+
+## Teknologi
+
+| Lapisan | Teknologi |
+|---|---|
+| Frontend | HTML, CSS, dan JavaScript murni (ES modules), **tanpa framework dan tanpa build step** |
+| Hosting | Cloudflare Workers (static assets), deploy otomatis dari GitHub, preview per branch |
+| Edge | Cloudflare Worker + `HTMLRewriter` untuk meta Open Graph per berita |
+| Database & auth | Supabase (PostgreSQL, Row Level Security, Auth, Storage) |
+| Pustaka | `supabase-js`, PDF.js (pratinjau dokumen, dimuat saat terlihat) |
+| Pengujian | Playwright (HP 320–390 px dan desktop), PGlite (menguji `schema.sql` di PostgreSQL lokal), `wrangler dev` |
+
+```mermaid
+flowchart LR
+  W[Warga<br/>HP / desktop] -->|halaman statis| CF[Cloudflare<br/>static assets]
+  S[WhatsApp / Facebook<br/>crawler] -->|/berita?id=…| WK[Worker<br/>meta Open Graph]
+  WK --> CF
+  WK -->|berita terbit| SB[(Supabase<br/>PostgreSQL + Storage)]
+  W -->|supabase-js, kunci publik| SB
+  A[Pengurus<br/>halaman admin] -->|login + RLS is_admin| SB
+```
+
+## Keputusan teknis
+
+- **Tanpa build step.** Pengurus atau pengembang berikutnya cukup mengedit file HTML/CSS/JS lalu push. Cloudflare langsung men-deploy-nya, tanpa Node, bundler, atau dependency yang bisa usang.
+- **Keamanan di database, bukan di frontend.** Semua tabel memakai Row Level Security. Pengunjung hanya bisa *membaca* data yang sudah terbit. Menulis data hanya bisa dilakukan oleh email yang ada di tabel `admin` (fungsi `is_admin()`). Arsip surat bahkan tidak bisa dibaca publik. Kunci Supabase di frontend adalah kunci publik.
+- **Skema yang aman dijalankan ulang.** `supabase/schema.sql` bersifat idempoten (`if not exists`, `drop policy if exists`), jadi pengurus cukup menjalankan ulang seluruh file setiap ada fitur baru tanpa kehilangan data. Kode frontend juga tetap berjalan sebelum skema baru dijalankan.
+- **Pratinjau tautan per berita.** WhatsApp dan Facebook tidak menjalankan JavaScript, sehingga semua tautan berita awalnya tampil sebagai "Berita" dengan gambar umum. Sebuah Worker kecil (`worker/index.js`) hanya berjalan untuk `/berita`. Worker itu mengambil berita dari Supabase lalu menyisipkan judul, kutipan, dan foto ke HTML memakai `HTMLRewriter`. Halaman lain tetap file statis.
+- **Ramah HP dan koneksi desa.**
+  - Teks isi 17 px dan tombol besar
+  - Menu bisa digeser
+  - Gambar di-*lazy load* dan PDF.js baru dimuat saat kartu dokumen terlihat
+  - Foto dikompres di HP sebelum diunggah, dengan cadangan untuk browser HP yang gagal membaca foto
+- **Surat yang bisa langsung dicetak.** Surat dibuat sebagai HTML A4. Logo disematkan sebagai data URL agar pasti ikut tercetak, dan dialog cetak menunggu semua gambar siap. Baris kontak di kop mengecil otomatis supaya tetap satu baris. Tanda tangan sengaja tidak disimpan karena penyimpanan berkas bersifat publik.
+- **Aksesibilitas.** Tersedia tautan "langsung ke isi", label ARIA pada tombol ikon, dan navigasi keyboard (panah, Esc) pada penampil foto.
 
 ## Struktur
-| Path | Isi |
-|---|---|
-| `index.html`, `profil.html`, `usaha.html`, `kegiatan.html`, `transparansi.html`, `kontak.html`, `berita.html` | Halaman publik |
-| `berita.html` / `berita.html?id=...` | Daftar berita (terbaru ditampilkan besar, tombol "Muat berita lainnya") dan halaman baca berita (bagikan ke WhatsApp, berita lainnya). Berita diisi di admin, tab Berita |
-| `unit.html?u=<nama-unit>` | Halaman detail satu unit usaha (mis. `unit.html?u=perikanan`): deskripsi, rincian, dan lokasi |
-| `admin/` | Halaman admin (login pengurus) |
-| `css/style.css` | Tampilan semua halaman |
-| `js/config.js` | **Alamat & kunci Supabase** |
-| `js/main.js` | Menu HP, tombol & form WhatsApp, filter galeri |
-| `js/data.js`, `js/sb.js` | Mengambil berita, galeri, pengurus, dokumen, kontak dari Supabase |
-| `supabase/schema.sql` | Skema database + aturan akses |
-| `assets/` | Logo |
 
-Selama Supabase belum diisi di `js/config.js`, website menampilkan isi bawaan di HTML.
+```
+├── index.html, profil.html, usaha.html, unit.html, berita.html,
+│   kegiatan.html, transparansi.html, kontak.html, 404.html
+├── css/style.css          # sistem desain: Source Serif 4 + Inter, warna navy & hijau
+├── js/
+│   ├── config.js          # alamat & kunci publik Supabase
+│   ├── sb.js              # utilitas: escape, tanggal Indonesia, WhatsApp, Maps, media sosial
+│   ├── data.js            # render data publik (berita, unit, lokasi, dokumen, galeri)
+│   └── main.js            # menu, tombol & formulir WhatsApp
+├── admin/                 # panel admin (login, CRUD, unggah foto, pembuat surat)
+├── worker/index.js        # meta Open Graph untuk halaman berita
+├── supabase/schema.sql    # tabel, RLS, storage bucket (idempoten)
+├── wrangler.jsonc         # konfigurasi Cloudflare Workers
+└── docs/                  # panduan pengelola & gambar README (tidak ikut dipublikasikan)
+```
 
-## Mengaktifkan mode admin
-1. Buat project di [supabase.com](https://supabase.com) (region Singapore).
-2. **SQL Editor → New query**, tempel isi `supabase/schema.sql`, klik **Run**.
-3. **Authentication → Users → Add user → Create new user**: email `bahteranusantara9@gmail.com` (atau email admin lain), buat password, centang **Auto Confirm User**.
-   Email admin lain ditambahkan di SQL Editor: `insert into admin (email) values ('email@contoh.com');`
-4. **Authentication → Sign In / Providers**: matikan **Allow new users to sign up** supaya orang luar tidak bisa daftar.
-5. **Project Settings → API**: salin *Project URL* dan *anon / publishable key* ke `js/config.js`.
-   Jangan pernah memakai *service_role / secret key* di website.
-6. Commit → Cloudflare deploy otomatis. Buka `/admin/` dan login.
+## Menjalankan secara lokal
 
-**Setiap kali `schema.sql` diperbarui** (misalnya fitur baru), jalankan ulang seluruh isinya di SQL Editor. File ini aman dijalankan berulang dan tidak menghapus data yang sudah ada.
+Situs ini statis. Jalankan server statis apa saja dari folder repo:
 
-## Pratinjau tautan berita (WhatsApp, Facebook, X, Telegram)
-Saat tautan berita (`/berita?id=…`) dibagikan, pratinjaunya menampilkan **judul berita, kutipan, dan foto utama**.
-- Diatur oleh Worker kecil di `worker/index.js` (lihat `main` dan `run_worker_first` di `wrangler.jsonc`). Worker hanya berjalan untuk halaman `/berita`; halaman lain tetap file statis.
-- Kutipan diambil dari kolom **Ringkasan/teras** berita; bila kosong, dari paragraf pertama isi (dipotong ±200 huruf). Jadi isi ringkasan yang menarik.
-- Foto pratinjau = foto utama berita. Tanpa foto, dipakai gambar bawaan situs.
-- WhatsApp/Facebook menyimpan pratinjau lama per tautan. Untuk tautan yang sudah pernah dibagikan sebelum fitur ini, perbarui lewat [Facebook Sharing Debugger](https://developers.facebook.com/tools/debug/) (klik "Scrape Again").
+```bash
+npx serve .
+```
 
-## Surat keluar (admin)
-Tab **✉️ Surat** di admin untuk membuat surat resmi BUM Desa: Undangan, Permohonan, Pemberitahuan, Surat Tugas, Surat Keterangan, dan Umum (masing-masing dengan contoh isi).
-- Nomor otomatis berurutan per tahun: `urut/kode jenis/kode instansi/bulan romawi/tahun`, mis. `001/UND/BUMDES-BN/XII/2026` (bisa diubah).
-- Kop surat (logo, nama, alamat, lalu "WA nomor, email, website" dalam satu baris yang otomatis mengecil bila perlu; website — default `www.bahteranusantara.web.id`, bisa diubah di "Pengaturan nomor, kop & penanda tangan bawaan"), pratinjau A4, tombol **Cetak / Simpan PDF**, kolom "Mengetahui" opsional, tembusan.
-- Arsip surat keluar: cari, edit, cetak ulang, duplikat, hapus. Tabel `surat` **hanya bisa dibaca admin** (tidak publik).
-- Tanda tangan & stempel dibubuhkan basah setelah dicetak; file tanda tangan sengaja tidak disimpan di website.
-- Perlu tabel `surat`: **jalankan ulang `supabase/schema.sql`**. Sebelum itu surat tetap bisa dibuat & dicetak, tetapi belum bisa disimpan ke arsip.
+Untuk menjalankan bersama Worker halaman berita, seperti di produksi:
 
-## Media sosial
-Akun media sosial tampil di footer semua halaman dan di halaman Kontak (klik langsung membuka akunnya di tab baru).
-Diatur di admin, tab **Kontak & Profil** → *Media sosial*: pilih platform (Instagram, Facebook, TikTok, YouTube, X, LinkedIn, Saluran WhatsApp, atau tautan lain), isi link lengkap atau cukup `@namaakun`, urutkan, lalu simpan.
-Disimpan di `pengaturan` (kunci `kontak`, isian `sosmed`); tidak perlu mengubah database. Selama belum diatur, website menampilkan Instagram @bahtera.nusantara.
+```bash
+npx wrangler dev
+```
 
-## Berita (format portal)
-Daftar berita: tab rubrik, headline (1 utama + 3 samping), daftar Terbaru, filter `?kategori=` dan `?tag=`.
-Halaman artikel: rubrik, judul, lead, penulis/editor, hari-tanggal-jam WIB, lama baca, foto dengan keterangan & sumber, dateline (mis. **KARANG BAHAGIA –**), tag, tombol bagikan (WhatsApp, Facebook, X, salin tautan), dan Baca juga.
-Satu berita bisa punya banyak foto (maks 20): foto pertama menjadi foto utama, sisanya tampil sebagai galeri yang bisa diperbesar dan digeser.
-Diisi di admin, tab **Berita**. Memakai kolom `berita.kategori`, `ringkasan`, `penulis`, `editor`, `lokasi`, `jam`, `foto_keterangan`, `foto_kredit`, `tag`, `foto_lain`: **jalankan ulang `supabase/schema.sql`** sebelum dipakai.
+## Panduan pengelola
 
-## Transparansi: legalitas & dokumen
-Halaman Transparansi berisi tiga bagian: **Legalitas & administrasi** (identitas badan usaha + kartu AD/ART, SK, NPWP, NIB, dll.), **Ringkasan keuangan**, dan **Laporan & dokumen**.
-Dokumen diunggah di admin, tab **Transparansi**: pilih *Kelompok* (Legalitas & administrasi / Laporan keuangan / Dokumen lainnya), isi jenis, nomor, dan tanggal terbit. File boleh PDF atau foto/scan (maks 10 MB).
-Kolom ini memakai `dokumen.kategori`, `jenis`, `nomor`, `tanggal_terbit`: **jalankan ulang `supabase/schema.sql`** sebelum dipakai.
+Langkah menyiapkan Supabase, menambah admin, menjalankan ulang skema, mengatur lupa password, dan memakai tiap fitur admin ada di **[docs/PANDUAN-PENGELOLA.md](docs/PANDUAN-PENGELOLA.md)**.
 
-## Lokasi usaha (kolam, kandang, petak)
-Setiap unit usaha bisa punya beberapa **lokasi**, dan setiap lokasi berisi daftar **wadah** (kolam/kandang/petak) dengan jenis, ukuran, metode budidaya, dan komoditas.
-Halaman Unit Usaha menampilkan kartu tiap unit; klik kartu untuk membuka halaman unit (`unit.html?u=perikanan`) yang berisi lokasi sebagai kartu yang bisa dibuka. Jumlah kolam dan estimasi panen dihitung otomatis.
+## Proses kerja
 
-- Data diisi di admin, tab **Lokasi**.
-- Sebutan per unit diatur di tab **Unit Usaha** (mis. Perikanan: *Kolam* / *Jenis ikan*; Peternakan: *Kandang* / *Jenis ternak*).
-- Fitur ini memakai tabel `lokasi` dan `wadah`: **jalankan ulang seluruh isi `supabase/schema.sql`** di SQL Editor sebelum dipakai.
-- Tiap kartu lokasi punya alamat sendiri, mis. `/unit?u=perikanan#perikanan-empang-kepuh`, yang langsung membuka kartu itu. Link lama `/usaha#...` otomatis diarahkan ke sana.
+Proyek dikerjakan secara iteratif berdasarkan masukan pengurus BUM Desa. Setiap perubahan dibuat di branch terpisah dan diuji otomatis di browser (HP dan desktop) sebelum di-merge. Cloudflare membuat preview per branch, dan setelah merge, perubahan tayang otomatis. Pengembangan dibantu AI coding assistant (Claude Code) sebagai *pair programmer*.
 
-## Deploy
-Cloudflare (Workers & Pages) terhubung ke branch `main`; setiap push ter-deploy otomatis. Tidak ada build command.
+---
 
-- `wrangler.jsonc`: pengaturan Worker (nama harus sama dengan nama Worker di dashboard Cloudflare) dan halaman `404.html` untuk alamat yang tidak ada.
-- `.assetsignore`: file repo yang tidak ikut dipublikasikan (README, `supabase/`).
-- `sitemap.xml` dan `robots.txt`: untuk mesin pencari. Ganti alamatnya bila domain berubah.
-
-## Lupa password admin
-Halaman `/admin/` punya tautan **Lupa password?**. Agar tautan di email mengarah ke website (bukan `localhost`):
-1. Supabase → **Authentication → URL Configuration**
-2. **Site URL**: alamat website, mis. `https://bahteranusantara.web.id`
-3. **Redirect URLs** → Add URL: `https://bahteranusantara.web.id/admin/`
-
-Catatan email bawaan Supabase: hanya terkirim ke email anggota tim organisasi Supabase dan dibatasi ±2 email/jam.
-Untuk admin lain, undang emailnya di **Organization → Team**, atau pasang SMTP sendiri (Authentication → Emails → SMTP Settings).
-Alternatif tanpa email: Supabase → Authentication → Users → pilih user → atur password baru.
-
-## Pratinjau link (WhatsApp/Facebook)
-Gambar: `assets/og-image.jpg`. Alamat website untuk pratinjau diatur di setiap halaman (`og:url`, `og:image`); ganti bila domain berubah.
+Konten, logo, foto, dan dokumen adalah milik BUM Desa Bahtera Nusantara.
