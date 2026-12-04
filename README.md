@@ -30,6 +30,13 @@ Selama Supabase belum diisi di `js/config.js`, website menampilkan isi bawaan di
 
 **Setiap kali `schema.sql` diperbarui** (misalnya fitur baru), jalankan ulang seluruh isinya di SQL Editor. File ini aman dijalankan berulang dan tidak menghapus data yang sudah ada.
 
+## Pratinjau tautan berita (WhatsApp, Facebook, X, Telegram)
+Saat tautan berita (`/berita?id=…`) dibagikan, pratinjaunya menampilkan **judul berita, kutipan, dan foto utama**.
+- Diatur oleh Worker kecil di `worker/index.js` (lihat `main` dan `run_worker_first` di `wrangler.jsonc`). Worker hanya berjalan untuk halaman `/berita`; halaman lain tetap file statis.
+- Kutipan diambil dari kolom **Ringkasan/teras** berita; bila kosong, dari paragraf pertama isi (dipotong ±200 huruf). Jadi isi ringkasan yang menarik.
+- Foto pratinjau = foto utama berita. Tanpa foto, dipakai gambar bawaan situs.
+- WhatsApp/Facebook menyimpan pratinjau lama per tautan. Untuk tautan yang sudah pernah dibagikan sebelum fitur ini, perbarui lewat [Facebook Sharing Debugger](https://developers.facebook.com/tools/debug/) (klik "Scrape Again").
+
 ## Surat keluar (admin)
 Tab **✉️ Surat** di admin untuk membuat surat resmi BUM Desa: Undangan, Permohonan, Pemberitahuan, Surat Tugas, Surat Keterangan, dan Umum (masing-masing dengan contoh isi).
 - Nomor otomatis berurutan per tahun: `urut/kode jenis/kode instansi/bulan romawi/tahun`, mis. `001/UND/BUMDES-BN/XII/2026` (bisa diubah).
