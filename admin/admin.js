@@ -1010,15 +1010,140 @@ $('#f-pengaturan').addEventListener('submit', e => {
 // ================= SURAT =================
 const surat = pasangSurat({ getSb: () => sb, toast, busy });
 
+// ================= AKUN ADMIN =================
+let akunCache = [];
+let emailSaya = '';
+const URL_ADMIN = 'https://bahteranusantara.web.id/admin/';
+
+// Password acak mudah dibaca (tanpa huruf/angka yang mirip seperti l, 1, O, 0)
+function passwordAcak() {
+  const huruf = 'abcdefghjkmnpqrstuvwxyz', angka = '23456789';
+  const ambil = (set, n) => Array.from(crypto.getRandomValues(new Uint32Array(n)), x => set[x % set.length]).join('');
+  return `${ambil(huruf, 4)}-${ambil(angka, 4)}-${ambil(huruf, 4)}`;
+}
+
+function pesanAkun(e) {
+  const m = e?.message || String(e);
+  if (/function .*admin_(tambah|hapus|atur_password)|could not find the function|schema cache/i.test(m))
+    return 'Fitur ini perlu tabel & fungsi baru. Jalankan ulang seluruh isi supabase/schema.sql di Supabase (SQL Editor → Run).';
+  return m;
+}
+
+async function muatAkun() {
+  const el = $('#l-akun');
+  $('#ak-err').textContent = '';
+  const { data, error } = await sb.from('admin').select('*').order('dibuat', { ascending: true, nullsFirst: true }).order('email');
+  if (error) {
+    // Kolom baru belum ada atau tabel belum bisa dibaca: tampilkan petunjuk menjalankan schema.sql
+    el.innerHTML = '';
+    $('#ak-err').textContent = 'Daftar admin belum bisa dimuat. Jalankan ulang seluruh isi supabase/schema.sql di Supabase (SQL Editor → Run), lalu muat ulang halaman ini.';
+    return;
+  }
+  akunCache = data || [];
+  el.innerHTML = akunCache.length ? akunCache.map(a => {
+    const saya = a.email.toLowerCase() === emailSaya;
+    const inisial = (a.nama || a.email).trim().charAt(0).toUpperCase();
+    return `<div class="item">
+      <span class="ak-avatar" aria-hidden="true">${esc(inisial)}</span>
+      <div class="meta"><b>${esc(a.nama || a.email)}${saya ? '<span class="ak-anda">Anda</span>' : ''}</b>
+        <small>${a.jabatan ? esc(a.jabatan) + ' · ' : ''}${esc(a.email)}</small></div>
+      ${saya ? '' : `<div class="acts">
+        <button class="btn alt small" data-pw="${esc(a.email)}">Atur password</button>
+        <button class="btn danger small" data-cabut="${esc(a.email)}">Cabut akses</button>
+      </div>`}
+    </div>`;
+  }).join('') : '<p class="empty">Belum ada admin.</p>';
+}
+
+function infoLogin(email, password) {
+  const teks = [`Akun admin website BUM Desa Bahtera Nusantara`, `Alamat: ${URL_ADMIN}`, `Email: ${email}`,
+    password ? `Password sementara: ${password}` : 'Password: (pakai password akun Anda yang sudah ada)',
+    password ? 'Setelah login, segera ganti password di menu 🔑 Akun Admin → Ganti password saya.' : ''].filter(Boolean).join('\n');
+  $('#ak-teks').textContent = teks;
+  $('#ak-wa').href = 'https://wa.me/?text=' + encodeURIComponent(teks);
+  $('#ak-info').hidden = false;
+}
+
+$('#ak-buat').addEventListener('click', () => { $('#ak-pass').value = passwordAcak(); });
+
+$('#f-akun').addEventListener('submit', e => {
+  e.preventDefault();
+  const btn = e.submitter || $('#f-akun button[type=submit]');
+  busy(btn, async () => {
+    const email = $('#ak-email').value.trim().toLowerCase();
+    if (!$('#ak-pass').value) $('#ak-pass').value = passwordAcak();
+    const password = $('#ak-pass').value;
+    if (password.length < 8) throw new Error('Password sementara minimal 8 karakter.');
+    const { data, error } = await sb.rpc('admin_tambah', {
+      p_email: email, p_nama: $('#ak-nama').value.trim(), p_jabatan: $('#ak-jabatan').value.trim(), p_password: password,
+    });
+    if (error) throw new Error(pesanAkun(error));
+    infoLogin(email, data?.akun_baru ? password : '');
+    toast(data?.akun_baru ? 'Admin baru ditambahkan' : 'Email ini sudah punya akun; kini dijadikan admin');
+    ['#ak-nama', '#ak-jabatan', '#ak-email', '#ak-pass'].forEach(s => { $(s).value = ''; });
+    await muatAkun();
+  });
+});
+
+$('#l-akun').addEventListener('click', async e => {
+  const t = e.target.closest('button[data-pw], button[data-cabut]');
+  if (!t) return;
+  const email = t.dataset.pw || t.dataset.cabut;
+  const a = akunCache.find(x => x.email === email);
+  const nama = a?.nama || email;
+  if (t.dataset.pw) {
+    const usul = passwordAcak();
+    const pw = window.prompt(`Password baru untuk ${nama} (minimal 8 karakter):`, usul);
+    if (pw === null) return;
+    await busy(t, async () => {
+      if (pw.trim().length < 8) throw new Error('Password minimal 8 karakter.');
+      const { error } = await sb.rpc('admin_atur_password', { p_email: email, p_password: pw.trim() });
+      if (error) throw new Error(pesanAkun(error));
+      infoLogin(email, pw.trim());
+      toast('Password diperbarui');
+    });
+    return;
+  }
+  if (!confirm(`Cabut akses admin ${nama} (${email})?\n\nAkun login-nya akan dihapus dan ia tidak bisa masuk lagi.`)) return;
+  await busy(t, async () => {
+    const { error } = await sb.rpc('admin_hapus', { p_email: email, p_hapus_akun: true });
+    if (error) throw new Error(pesanAkun(error));
+    toast('Akses admin dicabut');
+    await muatAkun();
+  });
+});
+
+$('#ak-salin').addEventListener('click', async () => {
+  const teks = $('#ak-teks').textContent;
+  try { await navigator.clipboard.writeText(teks); toast('Info login disalin'); }
+  catch { window.prompt('Salin info login ini:', teks); }
+});
+
+$('#f-pwsaya').addEventListener('submit', e => {
+  e.preventDefault();
+  const btn = e.submitter || $('#f-pwsaya button[type=submit]');
+  busy(btn, async () => {
+    const p1 = $('#pw-1').value, p2 = $('#pw-2').value;
+    if (p1.length < 8) throw new Error('Password minimal 8 karakter.');
+    if (p1 !== p2) throw new Error('Kedua password tidak sama.');
+    const { error } = await sb.auth.updateUser({ password: p1 });
+    if (error) throw new Error(pesanError(error));
+    $('#pw-1').value = ''; $('#pw-2').value = '';
+    toast('Password Anda sudah diganti');
+  });
+});
+
 // ================= LOGIN =================
 async function masukDasbor(session) {
   $('#who-email').textContent = session.user.email;
+  emailSaya = String(session.user.email || '').toLowerCase();
+  $('#pw-who').textContent = `Akun: ${session.user.email}`;
   $('#btn-logout').hidden = false;
   const ok = check(await sb.rpc('is_admin'));
   if (!ok) { show('denied'); return; }
   show('app');
   resetBerita();
-  await Promise.all([muatBerita(), muatGaleri(), muatUnit().then(muatLokasi), muatPengurus(), muatDokumen(), muatTrans(), muatPengaturan(), surat.muat()])
+  await Promise.all([muatBerita(), muatGaleri(), muatUnit().then(muatLokasi), muatPengurus(), muatDokumen(), muatTrans(), muatPengaturan(), surat.muat(), muatAkun()])
     .catch(e => toast('Gagal memuat data: ' + e.message, true));
 }
 

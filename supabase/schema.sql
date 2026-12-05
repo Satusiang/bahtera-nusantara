@@ -8,8 +8,13 @@
 create table if not exists public.admin (
   email text primary key
 );
+alter table public.admin add column if not exists nama text;
+alter table public.admin add column if not exists jabatan text;
+alter table public.admin add column if not exists ditambahkan_oleh text;
+alter table public.admin add column if not exists dibuat timestamptz default now();
 alter table public.admin enable row level security;
--- Tidak ada policy: tabel admin tidak bisa dibaca/diubah lewat website, hanya dari dashboard Supabase.
+-- Tidak ada policy tulis: daftar admin hanya bisa diubah lewat fungsi admin_tambah / admin_hapus
+-- (di bagian "Kelola akun admin" di bawah), atau dari dashboard Supabase.
 
 -- Fungsi pengecek: apakah user yang login termasuk admin?
 create or replace function public.is_admin()
@@ -211,10 +216,11 @@ select * from (values
 where not exists (select 1 from public.unit_usaha);
 
 -- ---------- Admin ----------
--- Ganti / tambah email admin di sini. Akun dengan email ini harus juga dibuat di
--- Authentication -> Users -> Add user (centang Auto Confirm User).
-insert into public.admin (email) values ('bahteranusantara9@gmail.com')
-on conflict do nothing;
+-- Admin pertama (hanya dimasukkan bila daftar admin masih kosong). Admin berikutnya
+-- ditambahkan dari halaman admin, menu "🔑 Akun Admin".
+insert into public.admin (email, nama)
+select 'bahteranusantara9@gmail.com', 'Admin BUM Desa'
+where not exists (select 1 from public.admin);
 
 -- ---------- Lokasi usaha & wadah budidaya (kolam / kandang / petak) ----------
 -- Sebutan per unit usaha, mis. Perikanan: "Kolam" + "Jenis ikan"; Peternakan: "Kandang" + "Jenis ternak".
@@ -299,4 +305,126 @@ drop policy if exists "admin kelola" on public.surat;
 create policy "admin kelola" on public.surat for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
 -- Segarkan cache skema Data API agar tabel baru langsung dikenali
+-- ---------- Kelola akun admin dari halaman admin ----------
+-- Admin yang sudah login dapat: melihat daftar admin, menambah admin (sekaligus membuat akun
+-- login dengan password sementara), mengatur ulang password admin lain, dan mencabut akses.
+-- Semua fungsi memeriksa is_admin() lebih dulu; pengunjung biasa tidak bisa memakainya.
+create extension if not exists pgcrypto with schema extensions;
+
+drop policy if exists "admin baca" on public.admin;
+create policy "admin baca" on public.admin for select to authenticated using (public.is_admin());
+revoke all on public.admin from anon;
+grant select on public.admin to authenticated;
+
+create or replace function public.admin_tambah(p_email text, p_nama text default null, p_jabatan text default null, p_password text default null)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_email text := lower(trim(coalesce(p_email, '')));
+  v_uid uuid;
+  v_baru boolean := false;
+begin
+  if not public.is_admin() then
+    raise exception 'Hanya admin yang boleh menambah admin.' using errcode = '42501';
+  end if;
+  if v_email !~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$' then
+    raise exception 'Alamat email tidak valid.';
+  end if;
+
+  select id into v_uid from auth.users where lower(email) = v_email limit 1;
+  if v_uid is null then
+    -- Belum punya akun login: buat akun yang langsung aktif (tanpa email konfirmasi)
+    if length(coalesce(p_password, '')) < 8 then
+      raise exception 'Password sementara minimal 8 karakter.';
+    end if;
+    v_uid := gen_random_uuid();
+    insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+      raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+      confirmation_token, recovery_token, email_change_token_new, email_change)
+    values ('00000000-0000-0000-0000-000000000000', v_uid, 'authenticated', 'authenticated', v_email,
+      extensions.crypt(p_password, extensions.gen_salt('bf')), now(),
+      '{"provider":"email","providers":["email"]}'::jsonb,
+      jsonb_build_object('nama', nullif(trim(coalesce(p_nama, '')), '')),
+      now(), now(), '', '', '', '');
+    insert into auth.identities (id, provider_id, user_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
+    values (gen_random_uuid(), v_uid::text, v_uid,
+      jsonb_build_object('sub', v_uid::text, 'email', v_email, 'email_verified', true, 'phone_verified', false),
+      'email', now(), now(), now());
+    v_baru := true;
+  end if;
+
+  insert into public.admin (email, nama, jabatan, ditambahkan_oleh)
+  values (v_email, nullif(trim(coalesce(p_nama, '')), ''), nullif(trim(coalesce(p_jabatan, '')), ''), lower(auth.jwt() ->> 'email'))
+  on conflict (email) do update
+    set nama = coalesce(excluded.nama, public.admin.nama),
+        jabatan = coalesce(excluded.jabatan, public.admin.jabatan);
+
+  return jsonb_build_object('email', v_email, 'akun_baru', v_baru);
+end;
+$$;
+
+create or replace function public.admin_atur_password(p_email text, p_password text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_email text := lower(trim(coalesce(p_email, '')));
+begin
+  if not public.is_admin() then
+    raise exception 'Hanya admin yang boleh mengatur password.' using errcode = '42501';
+  end if;
+  if not exists (select 1 from public.admin where lower(email) = v_email) then
+    raise exception 'Email ini bukan admin.';
+  end if;
+  if length(coalesce(p_password, '')) < 8 then
+    raise exception 'Password minimal 8 karakter.';
+  end if;
+  update auth.users
+     set encrypted_password = extensions.crypt(p_password, extensions.gen_salt('bf')),
+         updated_at = now()
+   where lower(email) = v_email;
+  if not found then
+    raise exception 'Akun login untuk email ini belum ada. Tambahkan ulang dengan password sementara.';
+  end if;
+end;
+$$;
+
+create or replace function public.admin_hapus(p_email text, p_hapus_akun boolean default true)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_email text := lower(trim(coalesce(p_email, '')));
+begin
+  if not public.is_admin() then
+    raise exception 'Hanya admin yang boleh mencabut akses admin.' using errcode = '42501';
+  end if;
+  if v_email = lower(coalesce(auth.jwt() ->> 'email', '')) then
+    raise exception 'Anda tidak bisa mencabut akses akun Anda sendiri.';
+  end if;
+  if (select count(*) from public.admin) <= 1 then
+    raise exception 'Harus tersisa minimal satu admin.';
+  end if;
+  delete from public.admin where lower(email) = v_email;
+  if p_hapus_akun then
+    -- Akun login ikut dihapus (sesi & identitasnya terhapus otomatis)
+    delete from auth.users where lower(email) = v_email;
+  end if;
+end;
+$$;
+
+revoke all on function public.admin_tambah(text, text, text, text) from public, anon;
+revoke all on function public.admin_atur_password(text, text) from public, anon;
+revoke all on function public.admin_hapus(text, boolean) from public, anon;
+grant execute on function public.admin_tambah(text, text, text, text) to authenticated;
+grant execute on function public.admin_atur_password(text, text) to authenticated;
+grant execute on function public.admin_hapus(text, boolean) to authenticated;
+
 notify pgrst, 'reload schema';

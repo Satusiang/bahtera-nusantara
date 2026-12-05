@@ -28,6 +28,18 @@ Selama Supabase belum diisi di `js/config.js`, website menampilkan isi bawaan di
    Jangan pernah memakai *service_role / secret key* di website.
 6. Commit → Cloudflare deploy otomatis. Buka `/admin/` dan login.
 
+### Menambah admin / pengurus lain
+Setelah admin pertama bisa login, admin berikutnya ditambahkan langsung dari halaman admin, menu **🔑 Akun Admin**. Tidak perlu membuka Supabase.
+1. Isi nama, jabatan (opsional), dan email orang tersebut. Tekan **Buat acak** untuk membuat password sementara.
+2. Tekan **Tambahkan admin**. Akun login langsung aktif, tanpa email konfirmasi.
+3. Kirim info login yang muncul (tombol **Salin** atau **Kirim lewat WhatsApp**). Minta orang tersebut segera mengganti password di **Ganti password saya**.
+
+Di daftar admin juga tersedia:
+- **Atur password**: untuk admin yang lupa password (tanpa email reset).
+- **Cabut akses**: menghapus akun login orang itu.
+
+Akun sendiri tidak bisa dicabut, dan harus tersisa minimal satu admin. Fitur ini memakai fungsi `admin_tambah`, `admin_atur_password`, dan `admin_hapus` di `schema.sql`.
+
 **Setiap kali `schema.sql` diperbarui** (misalnya fitur baru), jalankan ulang seluruh isinya di SQL Editor. File ini aman dijalankan berulang dan tidak menghapus data yang sudah ada.
 
 ## Pratinjau tautan berita (WhatsApp, Facebook, X, Telegram)

@@ -31,6 +31,7 @@ Website resmi **Badan Usaha Milik Desa Bahtera Nusantara**, Desa Karang Bahagia,
 
 ### Untuk pengurus (admin)
 - Login aman. Hanya email yang terdaftar sebagai admin yang bisa mengubah data.
+- **Kelola akun admin dari panel**: tambah pengurus sebagai admin dengan password sementara (akun langsung aktif), atur ulang password, cabut akses, dan ganti password sendiri. Semuanya lewat fungsi PostgreSQL `security definer` yang memeriksa `is_admin()`.
 - Kelola berita, galeri, pengurus, unit usaha, lokasi dan wadah, dokumen, kontak, media sosial, dan profil
 - **Unggah foto dari HP**: foto dikecilkan otomatis di browser (maks. 1600 px) sebelum diunggah, sehingga hemat kuota dan penyimpanan
 - **Pembuat surat resmi**: undangan, permohonan, pemberitahuan, surat tugas, dan surat keterangan. Isinya:

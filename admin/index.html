@@ -73,7 +73,7 @@
   <!-- Bukan admin -->
   <section id="v-denied" class="panel narrow" hidden>
     <h1>Akses ditolak</h1>
-    <p>Akun ini belum terdaftar sebagai admin. Tambahkan email-nya ke tabel <code>admin</code> di Supabase.</p>
+    <p>Akun ini belum terdaftar sebagai admin. Minta admin lain menambahkan email Anda di menu <b>🔑 Akun Admin</b>.</p>
   </section>
 
   <!-- Dasbor -->
@@ -87,6 +87,7 @@
       <button data-tab="dokumen">📊 Transparansi</button>
       <button data-tab="surat">✉️ Surat</button>
       <button data-tab="pengaturan">⚙️ Kontak &amp; Profil</button>
+      <button data-tab="akun">🔑 Akun Admin</button>
     </div>
 
     <!-- BERITA -->
@@ -455,6 +456,48 @@
           <label>NIB<input id="s-nib"></label>
         </div>
         <div class="span2"><button class="btn" type="submit">Simpan kontak &amp; profil</button></div>
+      </form>
+    </div>
+
+    <!-- AKUN ADMIN -->
+    <div class="tab" id="t-akun" hidden>
+      <p class="err" id="ak-err"></p>
+      <div class="grid-admin">
+        <form id="f-akun" class="panel form" autocomplete="off">
+          <h2>Tambah admin / pengurus</h2>
+          <p class="muted">Orang yang ditambahkan bisa login di halaman ini dan mengelola seluruh isi website.</p>
+          <label>Nama<input id="ak-nama" maxlength="80" required placeholder="mis. Siti Aminah"></label>
+          <label>Jabatan (opsional)<input id="ak-jabatan" maxlength="80" placeholder="mis. Sekretaris"></label>
+          <label>Email untuk login<input type="email" id="ak-email" maxlength="120" required autocomplete="off" placeholder="nama@gmail.com"></label>
+          <label>Password sementara
+            <span class="row ak-pw">
+              <input type="text" id="ak-pass" minlength="8" maxlength="72" autocomplete="new-password" spellcheck="false">
+              <button type="button" class="btn alt small" id="ak-buat">Buat acak</button>
+            </span>
+          </label>
+          <p class="muted">Minimal 8 karakter. Bila email ini sudah punya akun login, password tidak diubah.</p>
+          <button class="btn" type="submit">Tambahkan admin</button>
+          <div class="ak-info" id="ak-info" hidden>
+            <p><b>Admin ditambahkan.</b> Kirim info login ini ke yang bersangkutan, lalu minta ia segera mengganti password:</p>
+            <pre id="ak-teks"></pre>
+            <div class="row wrap-row">
+              <button type="button" class="btn alt small" id="ak-salin">Salin</button>
+              <a class="btn alt small" id="ak-wa" target="_blank" rel="noopener">Kirim lewat WhatsApp</a>
+            </div>
+          </div>
+        </form>
+        <div class="panel">
+          <h2>Daftar admin</h2>
+          <div id="l-akun" class="list"></div>
+          <p class="muted">"Cabut akses" menghapus akun login orang tersebut. Akun Anda sendiri tidak bisa dicabut, dan harus tersisa minimal satu admin.</p>
+        </div>
+      </div>
+      <form id="f-pwsaya" class="panel form narrow-form">
+        <h2>Ganti password saya</h2>
+        <p class="muted" id="pw-who"></p>
+        <label>Password baru<input type="password" id="pw-1" minlength="8" maxlength="72" autocomplete="new-password" required></label>
+        <label>Ulangi password baru<input type="password" id="pw-2" minlength="8" maxlength="72" autocomplete="new-password" required></label>
+        <button class="btn" type="submit">Simpan password</button>
       </form>
     </div>
   </section>
